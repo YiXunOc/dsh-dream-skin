@@ -4,7 +4,7 @@
     "repo": "dsh-dream-skin",
     "package": "dsh-dream-skin",
     "release": "2026-08-15",
-    "generatedAt": "2026-10-16T08:07:58.612Z"
+    "generatedAt": "2026-10-19T08:49:09.786Z"
   },
   "series": [
     {
@@ -301,6 +301,31 @@
       "date": "2026-10-12",
       "stars": 229,
       "downloads": 67058
+    },
+    {
+      "date": "2026-10-13",
+      "stars": 230,
+      "downloads": 67058
+    },
+    {
+      "date": "2026-10-14",
+      "stars": 237,
+      "downloads": 67058
+    },
+    {
+      "date": "2026-10-15",
+      "stars": 240,
+      "downloads": 67058
+    },
+    {
+      "date": "2026-10-16",
+      "stars": 248,
+      "downloads": 68570
+    },
+    {
+      "date": "2026-10-17",
+      "stars": 251,
+      "downloads": 70335
     }
   ]
 }
