@@ -33,8 +33,8 @@ export interface DreamSkinHostContext {
       handler(req: unknown, res: unknown): Promise<void> | void;
     }): () => void;
   };
-  /** Optional boot invocation authority; absent means loopback-only. */
-  get(name: "webStartup"): { trustedHosts: readonly string[] } | undefined;
+  /** Optional Host authority services; when absent, only loopback is trusted. */
+  get(name: "webStartup" | "webRuntime"): { trustedHosts: readonly string[] } | undefined;
   /** Register a disposer on the calling fiber. */
   effect(fn: () => (() => void) | void, label?: string): void;
 }

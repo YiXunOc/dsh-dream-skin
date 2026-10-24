@@ -2,6 +2,200 @@
 
 记录 `dsh-dream-skin` 的可观变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。从 `8.28.0` 起，版本号启用**日期式规则**：`M.D.X`（月.日.当日第几个版本），例如 8 月 28 日首个版本 `8.28.0`，当日再发 `8.28.1`，次日则为 `8.29.0`，以取代旧的 `0.4.x` 语义化版本（日期按维护者本地时区 UTC+8 计）。
 
+## [10.23.1] - 2026-10-24
+
+> Local-only dev-portable candidate: upstream 10.23.0 plus the retained DSH 0.2.1 webStartup trust-fence regression. No native Portable/Profile activation or strict wash/census result is implied. Quality-audit and suite counts below describe this source tree only: 229 项质量门（217 调色 + 12 工艺），本地 `npm test` 572 条：537 通过、35 跳过（真实 Cordis 的 4 条因缺 Host 跳过）。
+
+质量审计 229/229（217 调色 + 12 工艺）是静态源树读数，不是活页验证。
+
+### 一、本地语义合并
+
+- Preserve upstream wallpaper rotation, OS-driven low-power mode and legacy `webRuntime` fallback while keeping the local `webStartup` authority/undeclared-Cordis-property regression. `webServer` remains the sole required injected service; missing services authorize loopback only.
+- Local historical integration 10.16.1 is archived below its upstream successor without changing either released upstream entry. This is a candidate, not a published release.
+
+## [10.23.0] - 2026-10-23
+
+> **#110 的 A/B 读数回来了：同一台 M4，空闲 GPU 从 23% 掉到 11%。按 10.21.1 里写下的承诺，低功耗不再等人去找开关——它默认跟随系统的「减少透明度」。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 569→**571 全绿**。
+
+### 一、读数说明了什么（报告人 @HelloQingTao，同机同分辨率同两窗口，插件 10.22.0）
+
+| 状态 | 空闲 | 快速滚动 |
+| --- | --- | --- |
+| 停用插件 | 0% | 40–45% |
+| 默认（玻璃开） | 23% | 75–80% |
+| 低功耗 | 11% | 60–65% |
+
+- **模糊是最大单项成本**：空闲 23% → 11%（−52%），滚动 −15 点。10.21.1 把方向押在合成上是对的。
+- **剩下的 11% 不是模糊**：插件停用时空闲是 0%，所以那 11 点来自壁纸层自身（全屏合成层 + 遮罩），与 `backdrop-filter` 无关。再往下压需要一份 F12 → Performance 的录制；本版不靠一个百分比去改壁纸层结构。
+- **滚动的宿主基线是 40–45%**：插件负责的是那 +15~35 点，不是全部。这条也是原报告「两窗口同开就卡死」归因的一部分。
+
+### 二、改了什么
+
+- `dsh-dream-skin:performance` 由两态变**三态**：`1` = 固定开、`0` = 固定关、**缺键 = 自动**，自动解析自 `prefers-reduced-transparency: reduce`（Chromium 118 起的媒体特性；macOS 来源是 系统设置 → 辅助功能 → 显示 → 减少透明度）。
+- 「交还给自动」= **删掉这枚键**，不是写第三个哨兵值：`FACTORY_DEFAULTS` 不动、`SENTINEL_KEYS` 不动、旧构建与共享同一 `DSH_HOME` 的邻居读法不变（这是 10.14.0 那条「形状必须还是扁平字符串映射」的纪律）。
+- 系统偏好可在页面开着时改变 ⇒ 订阅它的 `change` 事件。**监听器声明在 `apply()` 的 fiber 作用域、由该 fiber 的 `ctx.effect` 释放**，不放模块作用域：退休的一代不能拿着活的一代的闭包重绘（与 nav hook、wash-flip hook 同一条身份纪律）。
+- 一次翻转同时重发 CSS 开关 / 菜单底色通道 / 壁纸层 / 设置行，抽成 `rerenderLowPower()`——10.21.1 的 #115 就是「只动了一半」的现例。
+- **固定住的选择不重绘**：`isPerformanceExplicit()` 时系统翻转什么也不做（连 store revision 都不推进），否则用户每动一次辅助功能设置，页面闪一下。
+- `restorePersistedState()` 里补一次 `applyPerformanceMode()`：桌面壳可能 localStorage 为空而宿主文件已写着 `0`，boot 解析出的「自动」必须在宿主状态落地后被纠正，且要早于 `applyWallpaper2()`——否则 CSS 半边与 JS 半边差一帧。
+- 设置行加两枚文案（8 语言）：`glass.performanceAuto`（自动中的提示）、`glass.performanceAutoReset`（交还给自动，真 `button`，键盘可达）。
+
+### 三、门与账本
+
+- 新增 **2 条用例**（`tests/client.smoke.test.cjs`）：① 三态解析（自动+系统开 ⇒ 首帧即平涂、自动+系统关 ⇒ 外观一字不变、固定 `0`+系统开 ⇒ 用户赢、固定 `1`+系统关 ⇒ 用户赢、系统中途翻转 ⇒ CSS/壁纸/设置行同帧跟上且不写键、固定后翻转 ⇒ 连 revision 都不动、交还给自动 ⇒ 键被删且立刻按系统解析、无 `matchMedia` 的 DOM ⇒ 不抛错且保持出厂外观）；② 监听器归属（两个 fiber 各挂各的、stale dispose 只撤自己的、live unload 不留遗留）。夹具补 `matchMedia` 到 `window` 的镜像。
+- **10 次反向破坏：8 次各自点名翻红**（删 OS 回退 / 从不挂监听 / 删释放 effect / 少重绘壁纸 / 少同步行 / 复位写成 `0` / 删固定选择守卫 / `syncGlass` 不再报是否固定）。
+- **2 次故意留绿，写在这里而不是假装覆盖**：① 把 store 的 `performanceAuto` init 改成恒 `true` 不翻红——第一次 sync 一定覆盖它，行渲染不到那么早；这一维真正的决策在 sync，已由上一条破坏覆盖。② 删掉 `restorePersistedState()` 里那次 `applyPerformanceMode()` 不翻红——fixture 在求值前就把 localStorage 灌满，boot 与 restore 的解析值必然相同，这条防线在单元测试里不可见（它服务的是桌面壳那条路径，见下「未验证」）。
+- 套件 **569→571**；`docs/desktop-support.md` 的兼容表、已验证清单与 `performance` 键语义行同步；README 当前版本块同步。
+- **发布后追加（不改发货产物，故未重发）**：第三方目录的收录扫描（`hashgraph-online/awesome-ai-plugins#947` 的 HOL AI Plugin Scanner，来源 commit `b5d4dee`，score 70/80）报了三类，处置分两种：
+  - **照做**：`.github/workflows/*` 的 12 处 `uses: actions/*@v4` 全部改成不可变 commit SHA（`actions/checkout@11d5960… # v4.4.0`、`actions/setup-node@49933ea… # v4.4.0`）。两枚 SHA 都从 GitHub 的 tag ref 现读并核对 `object.type=commit`，而且**正是 `@v4` 当天解析到的那两个 commit**——所以这是加锁，不是升级；新增 `.github/dependabot.yml`，只盯 `github-actions`：本仓库零运行时依赖、CI 连 `npm install` 都不跑，唯一执行的外部代码就是这些 action 与 `npx -p typescript@5.6.3`（后者本来就写死了确切版本）。
+  - **不照做，并留下证据**：4 处 `HARDCODED_SECRET` 与 3 处 `DANGEROUS_DYNAMIC_EXECUTION` 逐条看过，全是误报——所谓 secret 是 **CSS token 的名字**（`--dsw-alias-bg-base`、`dangerToken = "--dsw-alias-interactive-bg-hover-danger"`、`footToken: 'AAAA_footArea'`、`token: '_fade'`），所谓 dynamic execution 是我们测试自己的 `node:vm` 沙箱（`vm.runInContext`）。这类分数我们不追：为了让扫描器闭嘴而把 CSS 变量改名，代价是让审计面更难读，正是 #1411 那轮谈过一次的那句话——**外部判据逼你改形状时，先量这形状是谁定的、为什么定**。
+  - **续**：按对方 `SCANNER_GUIDE.md` 把源仓库侧扫描也接上了（`.github/workflows/plugin-scan.yml`，`push` 与 `pull_request` 都跑；`contents: read` + 无 secrets + `persist-credentials: false` + 两个 action 都钉 commit；扫描器钉在指南文档的 `v1.2.635`）。第一次读数 **82/100 (B - Good)**，`min_score: 80` 判定 success（run `39967454320`，源 commit `118d2e1`）——即「12 处 action 加锁 + dependabot」这两项就把 70 推过了门槛。仍扣分的是上面那两组误报；本仓库 CI 因此用 `fail_on_severity: none`，与目录"severity 是上下文、分数才是门"的口径一致。
+
+### 四、诚实边界
+
+- **壳会不会转发系统偏好，未验证。** DevTools 的 `Rendering → Emulate prefers-reduced-transparency` 只证明**接线**正确，不证明 macOS 的「减少透明度」能穿过 Electron 到达页面层。已请报告人在 M4 上读 `matchMedia('(prefers-reduced-transparency: reduce)').matches` 的开 / 关各一次。若两次都是 `false`，「自动」这一维就仍是关（外观不变、不写键、不报错），方案改成别的判据而不是让它悄悄失效。
+- **发版后本机补到的一条读数（方向确认了一半，`issuecomment-6364794316`）**：真实引擎里连续两样本 `matchMedia('(prefers-reduced-transparency: reduce)').matches = true`、`(…no-preference) = false`，而同机注册表 `HKCU\…\Themes\Personalize\EnableTransparency = 0x0`（系统设置的「透明效果」= 关）——两边一致，所以这一媒体特性**不是恒真的桩**，且是按特性分别转发的（同页 `prefers-reduced-motion` 为 `false`）。**仍未量的**：① 那是 Qoder 的 Electron 43 / Chromium 150 壳，不是 DSH 桌面壳；② 只量到「系统关 ⇒ reduce」这一边，「系统开 ⇒ no-preference」要改本机系统设置才能验，没擅自改。这条读数只进了仓库与本 CHANGELOG：**`CHANGELOG.md` 不在 npm `files` 白名单里，README 的 npm 副本也仍是发版那一刻的文字**——它说的话没有过错，只是比仓库少这一条；随下一版带上。
+- **本版没有降低任何人的默认外观**：系统未开「减少透明度」时，自动解析为关；10.21.1 之前装的用户从不写这枚键，所以他们的页面与今天逐像素相同。
+- **余量变小了**：`lib/client.js` 478,503 → 485,394 B（+6,891 B）。480 KiB 天花板未动，余量 13,017 → **6,126 B**。这是 #118 那条「把天花板抬到 576 KiB」讨论里必须一起算进来的数——本仓库的天花板是在 `AI-Scarlett/DSH-Store#1411` 里对外声明过的预算。
+- 壁纸层自身那 11% 空闲成本仍在本版读数里，未处理，需要 Performance 录制才能继续归因。
+
+## [10.22.0] - 2026-10-22
+
+> **低功耗模式把菜单变成了「保鲜膜」——本版给菜单底色加下限，让「降低透明度」真的降透明（#115 / #116，@aurora-zl）。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 568→**569 全绿**。
+
+### 一、10.21.1 错在哪
+
+低功耗模式用 `!important` 清掉了全站 `backdrop-filter`，但**没有动菜单底色的 alpha**。菜单本来就是一块磨砂玻璃：皮肤把 `--dsw-menu-surface-fill` 写成 0.46（浅色 0.58），可读性由**模糊**承担，46% 只负责染色。磨砂一没，同一块 46% 就变成一层能直接读穿背后聊天的保鲜膜——开关名叫「降低透明度」，实际做的是「去掉模糊」，结果是**更透明**。这是我在 10.21.1 写出来的缺陷，@aurora-zl 在 #115 里把成因拆得很清楚。
+
+### 二、改了什么（#116）
+
+- 新增 `MENU_LOWPOWER_FLOOR = 0.92`，与既有弹窗可读性下限同一量级。
+- **只在低功耗开着时**给 `--dsw-menu-surface-fill` 发一条覆盖：`max(滑杆, 0.92)`；开关关着一行都不发，八套皮肤原本的磨砂玻璃原样保留。
+- `fillFor()` 认识这枚 token，覆盖时**保留皮肤自己的菜单色相**（暗色 `39,42,48`），而不是掉成画布色；未激活配色方案仍按既有规则回落到内置底色（与 layer-2 同一条路）。
+- `setPerformance()` 里补一次 `applyModalOverlay(ctx)`：拨开关当帧重发覆盖，关掉后下限不会残留到下一次刷新。
+
+### 三、门与账本
+
+- 新增 **1 条用例**（`tests/client.smoke.test.cjs`）：低功耗开时两个配色方案都 ≥0.92、激活方案色相与皮肤 token 一致；关时该通道**完全不被覆盖**；拨开关能当帧加上、当帧撤掉。
+- **1 次反向破坏**：把覆盖门控改成 `if (false)` ⇒ 该用例红；恢复后 157/157 绿。
+- 套件 **568→569**；`docs/desktop-support.md` 与 README 当前版本块同步。
+
+### 四、诚实边界
+
+- 本版只给**菜单**这一条通道加了下限；低功耗打开时 composer / 侧栏等其他玻璃面仍会失去模糊、保留各自的半透明填充。若后续回执指出同类问题，应逐通道加下限，而不是再整体调一次 alpha。
+- 判据是**计算值**（token 覆盖后的 alpha 与色相），不是真机目视；#115 报告人的肉眼回执是本轮唯一的观感证据。
+- 未激活配色方案的色相来自内置底色，这是与 layer-2 一致的既有行为；只在「切换配色后没有重建覆盖」的窗口里可见。
+
+## [10.21.2] - 2026-10-21
+
+> **壁纸轮换（#113，@lisihao）：一次最多 20 条图片链接，按 5 分钟到 7 天的间隔顺序或随机切换。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 550→**568 全绿**。
+
+### 一、这是什么，为什么现在做
+
+README §E 一直把「壁纸多条链接轮换」列在**不做 / 只接受 PR**：成本最高、语义债最深，但 #61 的观察是真的。@lisihao 交来的实现把当时点名的四个阻碍逐条处理了，所以本版把它收进主线。
+
+- **界面**：高级壁纸选「图片链接」后，贴入最多 20 条 http/https 链接（每行一条），可选顺序 / 随机、5 分钟到 7 天，另有「立即换下一张」。开关默认关闭；手动换图不受开关影响。
+- **持久化**：新键 `dsh-dream-skin:wallpaper-rotation`（JSON `{on,mode,minutes,urls,lastRotatedAt}`）**只增不改**——`wallpaper-url` 仍是「此刻在显示的那条」，所以没有迁移，旧构建忽略新键；**没有游标字段**，位置 = 正在显示的那条在列表里的位置，不可能与画面漂移。
+- **安全**：每条链接在**每次读取时**逐条过 `isSafeWallpaperUrl` + `http(s)` + ≤2048；坏条目只丢它自己；`data:` 被拒（几条就会撑爆单源配额）。提交只写清洗后的链接，预加载与渲染用同一个带戳 URL。
+- **时序**：与 URL 刷新**共用**同一个 60 秒 tick 与可见性监听（没有第二个定时器，B-A-01 的按代释放规则原样覆盖）；一次唤醒最多一次拉取；提交时同时写 `lastFiredAt` 对齐刷新相位；死链一周期重试一次（最多试 3 条）；隐藏页不切换、回前台补上；时钟倒退不冻住计划。
+- **生命周期**：卸载 / 重挂 / 改列表 / 切类型都递增 `rotationEpoch`，在途预加载不再写入；3 分钟不答的探测被放弃并重试。
+
+### 二、合并前核过什么
+
+- **CI 七作业全绿**（Node 18/20/22/24、typecheck、真实引擎 computed-style、finite-caller-set），不是只看 PR 作者的本机读数。
+- **安全边界**逐条走读：门在读取与提交两处都在，预加载 URL 与渲染 URL 同源同戳，没有新增宿主入口（#113 只动浏览器半边）。
+- **门没有被放松**：词典的「死副本」检查仍覆盖 `t` 与 `localeT` 的字面量；键表新增 `wallpaper-rotation` 一行；8 份 README 的 Roadmap 同步删除该「不做」条目。
+- **历史数字不篡改**：PR 分支曾把 10.21.1 发布说明里的 550 改成 568；合并后我们把 10.21.1 恢复为它发布时的 **550/550**，把 **568/568** 写进本版块——分支状态不往已发布版本里回填。
+
+### 三、门与账本
+
+- 新增 **18 条用例**（`tests/client.smoke.test.cjs` +16、`tests/client.storage.test.cjs` +2），覆盖持久化字段集、逐条安全门、单次唤醒单次拉取（含预加载在飞的竞态）、开关关闭后逾期/可见性/重挂都不动、清除壁纸保留列表但不继承倒计时、低功耗模式不暂停轮换。PR 内附 **44 次反向破坏**与实机读数（`docs/evidence/wallpaper-rotation/`）。
+- 套件 **550→568**；`docs/desktop-support.md` 键表与套件读数同步；README 功能表新增一行。
+
+### 四、诚实边界
+
+- **多标签页不协调**：每个标签页各跑各的 tick（与现有定时更新相同），同一页面不会重复拉取，但两个标签页可能各自轮换。这是已知限制，未建模。
+- **Electron 桌面壳未自动化**：PR 只在 `dsh --profile web`（macOS、Chromium）实测；桌面壳里的图片加载依赖 `dsh-app://` 转发，作者读过转发实现并人工确认过一次，但没有日志留存，Windows 桌面端未试。
+- **macOS 隐私目录**首次读取可能等系统授权弹窗；客户端 15 秒后放弃并把「没有连上插件的宿主部分」显示出来，在这种场景下这句话会误导。
+- **PR 作者的 3 条本机失败**（`wash.ci_strict` 的严格模式用例）是环境差异（他的机器有浏览器与宿主安装），不是本功能引入；以 CI 为准。
+
+## [10.21.1] - 2026-10-21
+
+> **issue #110 的 GPU 报告有了一个可测的开关：低功耗模式关掉全部玻璃模糊与壁纸模糊，默认关闭、外观不变。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 549→**550 全绿**。
+
+### 一、为什么是开关，而不是改默认值
+
+静态读数能确定的事实只有两条：这个 bundle **没有任何 CSS 动画或 keyframes**（`animation` / `@keyframes` 零命中），所以空闲 GPU 不是动画在跑；成本集中在**合成**——全屏壁纸层带 `filter: blur()`，加上多处 `backdrop-filter: blur(14–24px)` 的大面积半透明面。报告人（macOS M4）读到空闲 >50%、两窗口同开直接卡死，**但本机是 Windows，无法复现**。在拿不到对照读数之前把默认模糊调小，等于拿所有用户的观感去赌一个未经测量的根因——所以本版只给开关，不动默认。
+
+### 二、改了什么
+
+- **设置 → 玻璃效果**新增「低功耗模式（关闭玻璃模糊）」勾选，持久化为 `dsh-dream-skin:performance`（`1` / `0`，扁平字符串，旧构建照常当普通设置读）。
+- 打开后三件事同时发生：材质表里一条以 `html[data-dsh-dream-skin-performance]` 为前缀的规则把**所有** `backdrop-filter` / `-webkit-backdrop-filter` 置为 `none !important`（也包含宿主自己的菜单——「降低透明度」本来就是这个语义）；壁纸层不再应用 `filter: blur()`；`fit=blur` 的 bleed 层整个不创建（它存在的唯一目的就是那圈模糊光晕）。
+- 关掉后逐项恢复，无需重启；卸载时根属性一并撤掉，不留残影。
+
+### 三、门与账本
+
+- 新用例 1 条（`tests/client.smoke.test.cjs`）：默认关闭时两根模糊层都在（bleed `blur(55px)`、图 `blur(7px)`）；存储为 `1` 时根属性在场、只剩一层且 `filter: none`；材质表里确有该选择器与 `backdrop-filter: none !important`；通过设置动作切换时**存储、属性、渲染三层同帧翻转**。
+- **两次反向破坏**（隔离副本，工作文件不触碰）：删掉壁纸 blur 的低功耗分支 ⇒ 该用例红；删掉 CSS 里那两行 `none !important` ⇒ 该用例红。恢复后 140/140 绿。
+- 同轮把测试夹具补成更真实的 DOM：`buildSandbox` 的 document 现在有 `documentElement`，`makeEl` **记录** `setAttribute` / `getAttribute` / `removeAttribute`（此前是空实现）——否则这个功能被整段删掉也不会有任何用例红。
+- `docs/desktop-support.md` 的持久化键表新增 `performance` 一行；`README.md` 功能表新增该开关。套件 549→**550**（10.21.0 为 549）。
+
+### 四、诚实边界
+
+本版**没有**证明它能让 #110 的 GPU 占用下降——那需要报告人在同一台 M4 上做 A/B：同一页面、同一窗口数，勾选前后各读一次 GPU。开关是为此而做的测量工具，不是已完成的修复。如果 A/B 显示降幅对得上，下一步才谈「是否把低功耗做成跟随系统偏好或默认开启」。
+
+## [10.21.0] - 2026-10-21
+
+> **10.20.0 的降级链在真 cordis 上每个请求都抛错——本版改回 `ctx.get()`，并让"假 ctx"再也不能把这类缺陷藏起来。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 545→**549 全绿**。
+
+### 一、10.20.0 错在哪
+
+`trustedAuthorities()` 用了属性访问 `ctx.webStartup` / `ctx.webRuntime`。宿主自己的 cordis 有一条规则（`ReflectService.handler.get`）：**只有写进 `inject` 的服务才能按属性读**；其余一律抛 `cannot get property "…" without inject`，读可选服务必须走 `ctx.get(name)`。
+
+而这两个名字**恰恰不能进 `inject`**——那正是 #109 的病根。所以 10.20.0 的实际行为是：插件挂载成功（`pending` 症状消失），但**每一次持久化请求都在 `trustedAuthorities()` 处抛错**，落成 500。症状与 #109 相同（设置不持久化），只是失败点上移了一层。
+
+**为什么 545 条用例没抓到**：`makeHarness()` 返回的是普通对象，`ctx.webStartup` 就是一次普通取值。测试建模的世界里没有"注入规则"这条法律，于是非法写法一路绿。这正是本仓库反复记录过的同一类病：**门测的是它自己搭的假世界**。
+
+### 二、改了什么
+
+- `lib/index.js` 之 `trustedAuthorities()`：两处读取改为 `ctx.get("webStartup")` / `ctx.get("webRuntime")`，并在注释里写明"为什么不能写成属性、为什么这两个名字不能进 `inject`"。**PR #111（@v2yy）的写法从一开始就是对的**——本版按他的方案改正；10.20.0 是我把正确方案改错的版本。
+- `tests/host.persistence.test.cjs`：`makeHarness()` 改成 **Proxy**，复刻真 cordis 的三条规则——`inject` 里的服务可按属性读、其余服务按属性读即抛、`ctx.get()` 读写可选服务。**证据**：把实现退回属性访问，该文件 **12 条用例当场翻红**（从第一条 HTTP 用例开始全挂），恢复后 18/18 全绿。
+- **新增 `tests/host.cordis.test.cjs`（4 条）**：把插件挂进**宿主自己的 cordis**（不是模型），由兄弟 fiber 提供 `webServer` / `webStartup` / `webRuntime`：
+  1. 见证规则本身：非 inject 服务属性访问抛错、`ctx.get()` 读得到、缺席返回 `undefined`；
+  2. 0.2.1 形态（有 `webStartup`、无 `webRuntime`）：路由注册、环回 200、受信主机 200、陌生主机 403；
+  3. 0.2.0 形态（只有 `webRuntime`）：受信主机照旧 200；
+  4. 两者都缺：插件仍挂载、环回可用、陌生主机 403。
+  无宿主可读的机器上四条**具名跳过**（`no host cordis readable here`），合成契约腿仍在 `host.persistence` 里跑，跳过不是覆盖洞。
+  **证据**：退回属性访问后，这 4 条里 **3 条翻红**（见证那条保持绿——它测的是框架规则，不是我们的代码），恢复后 4/4 全绿。
+
+### 三、门与账本
+
+- **回归门 549/549**（10.20.0 为 545，净 +4 = 新文件的真 cordis 四条）。
+- 文档：`docs/desktop-support.md` 的套件读数 545→549、兼容表同步；`README.md` 本版新闻条目；`lib/client.js` 的 `PLUGIN_BUILD` 同步 10.21.0。
+- **诚实记录**：10.20.0 已发布且带此缺陷（npm 不可变），本版为更正版；仓库里不重写已发布的包，只在此处写明。
+
+## [10.20.0] - 2026-10-20
+
+> **DSH 0.2.1-rc.2 移除 `webRuntime` 服务导致宿主半边永久 pending，本版把它变成运行时降级链。** 合计 **229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 532→**545 全绿**。
+
+### 一、问题与根因
+
+DSH Desktop 自 `0.2.1-rc.2` 起移除了 `webRuntime` 服务，把信任主机列表迁移到 `webStartup.trustedHosts`。插件的 `lib/index.js` 硬依赖该服务（`export const inject = ["webServer", "webRuntime"]`），导致在 0.2.1+ 上入口永远等不到 `webRuntime`，`apply()` 不执行，`/dream-skin/api` 不挂载，设置无法跨重启持久化（issue #109）。
+
+### 二、改了什么
+
+- **`inject` 只依赖 `webServer`**：信任列表改为运行时动态获取，优先 `webStartup.trustedHosts`（DSH ≥ 0.2.1），回退 `webRuntime.trustedHosts`（DSH ≤ 0.2.0），两者皆无时返回空数组——环回地址仍由 `isTrustedApiRequest()` 的 `isLoopbackHostname` 守卫保护，配置授权纯属可选。行为逐处不变：探测顺序、null 判据、错误覆盖次序一字未动。
+- **新增 4 条测试用例**（`tests/host.persistence.test.cjs`）：验证 `trustedAuthorities()` 的降级链——优先 webStartup、回退 webRuntime、两者皆无时空数组但环回仍通、null 服务容错。每条用例开头补一句"模块必须导出这个键"才转红（防空对空假绿，见 10.13.0 教训）。
+
+### 三、门与账本
+
+- **回归门 545/545**（上一版 10.16.0 为 532），**质量审计 229/229**（217 调色 + 12 工艺，两池都不碰）：净 **+13**，其中 4 条为新文件 `tests/host.persistence.test.cjs` 的 `trustedAuthorities` 降级链用例，其余 9 条来自之前版本累积（10.16.0 的 L1-L9 审计面门）。`docs/desktop-support.md`：兼容表与"已自动化验证"清单的套件读数 532→545。`README.md`：本版新闻条目。`package.json` / `package-lock.json`：版本置为 10.20.0。
+
+### 四、诚实边界
+
+- **桌面 profile 仍 `^10.12.1`**（有意落后，见记忆库 `project-host-env-020rc1.md`）。
+- **判"发出去了没有"只看 packument 的 `time`**：读侧延迟仍是十次里九次的常态，回执后同一次读取即到位属例外。
+- **评审三十九种自纠形状**：本轮新增一种——"降级链的优先级写反了会怎样"（把 webRuntime 放在 webStartup 前面 ⇒ 在 0.2.1 上读到 undefined，环回仍通但配置授权失效，实测翻红一条新用例）。
+
 ## [10.16.1] - 2026-10-16
 
 > dev-portable integration: upstream 10.16.0 plus the still-required webStartup trust fix for DSH 0.2.1-alpha.4. Local Linux npm suite and Cordis activation verified; native Windows Portable/profile load remains untested. 质量审计 **229 项质量门全过**（217 调色 + 12 工艺）。

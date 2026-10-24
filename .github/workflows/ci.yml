@@ -16,9 +16,9 @@ jobs:
         node: [18, 20, 22, 24]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup Node ${{ matrix.node }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
       # The shipped `SKINS` block is GENERATED from scripts/skin-system.cjs and
@@ -37,6 +37,23 @@ jobs:
       - name: Syntax check the host + client bundles
         run: node --check lib/index.js && node --check lib/client.js
 
+  # DSH-Store#1411 left one finding open: "the scanner does not prove its finite
+  # caller set" for the browser half. The fix makes every require() argument a
+  # string literal at the call site; this job runs the STANDALONE verifier (no
+  # host, no install, no test framework) so the evidence has a public CI log a
+  # reviewer can open without running our suite.
+  finite-caller-set:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Enumerate every host module the browser half can require
+        run: node scripts/verify-finite-caller-set.cjs
+
   # The shipped package stays dependency-free; we pull TypeScript on demand
   # here so the advisory `.d.ts` declarations are actually compiled (they are
   # otherwise never checked, and drift silently). A local ambient stub covers
@@ -45,9 +62,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Typecheck the .d.ts declarations
@@ -80,9 +97,9 @@ jobs:
       DSH_SKIN_CENTER_VERSION: '0.4.4'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 

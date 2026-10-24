@@ -2,7 +2,7 @@
  * dsh-dream-skin — host-half persistence tests.
  *
  * Loads lib/index.js (ESM) via dynamic import, mounts its `apply(ctx)` with a
- * fake webServer/webStartup, captures the registered route handler, and drives
+ * fake webServer/webStartup/webRuntime, captures the registered route handler, and drives
  * it with mocked req/res objects against a throwaway DSH_HOME directory. Covers
  * the fenced JSON API contract: get/set/merge/null-clear, method errors,
  * content-type fence, size cap (413), trust fence (403), and unknown method.
@@ -43,21 +43,53 @@ function makeRes() {
 	};
 }
 
-/** Build a ctx that captures the registered route handler. */
+/**
+ * Build a ctx that captures the registered route handler.
+ *
+ * The ctx is a Proxy, not a plain object, because the host's cordis enforces
+ * dependency injection on PROPERTY access: a service named in `inject` is
+ * readable as `ctx.webServer`, but any other service read as a property throws
+ * `cannot get property "…" without inject` — only `ctx.get(name)` may read an
+ * optional service. The first version of the issue #109 fix used
+ * `ctx.webStartup` and stayed green here because a plain object has no such
+ * rule; on the real host it threw per request while the plugin looked mounted.
+ * This harness now reproduces the rule, so a property read of `webStartup` /
+ * `webRuntime` reddens the file instead of shipping.
+ *
+ * Service availability per host generation (absent ones are NOT on the ctx):
+ *   - `webStartup` — DSH ≥ 0.2.1;
+ *   - `webRuntime` — DSH ≤ 0.2.0 (the default here, so pre-existing cases
+ *     keep their meaning);
+ *   - neither — the host half must still mount with a loopback-only fence.
+ */
 function makeHarness(overrides = {}) {
 	let captured = null;
-	const ctx = {
-		get webStartup() { throw new Error('undeclared Cordis service property accessed'); },
-		get(name) {
-			if (name === 'webStartup') return overrides.noStartup ? undefined : { trustedHosts: overrides.trustedHosts || [] };
-			if (name === 'webRuntime') return overrides.legacy ? { trustedHosts: ['evil.example'] } : undefined;
-			return undefined;
-		},
-		webServer: { register(route) { captured = route; return () => {}; } },
-		effect(fn) { fn(); }
+	const has = (k) => Object.prototype.hasOwnProperty.call(overrides, k);
+	const services = {
+		webServer: { register(route) { captured = route; return () => {}; } }
 	};
+	if (has('webStartup') && overrides.webStartup != null) services.webStartup = overrides.webStartup;
+	if (has('webRuntime')) {
+		if (overrides.webRuntime != null) services.webRuntime = overrides.webRuntime;
+	} else {
+		services.webRuntime = { trustedHosts: overrides.trustedHosts || [] };
+	}
+	const INJECTED = ['webServer'];
+	const base = {
+		effect(fn) { fn(); },
+		get(name) { return services[name]; }
+	};
+	const ctx = new Proxy(base, {
+		get(target, prop) {
+			if (typeof prop === 'symbol' || prop === 'then') return undefined;
+			if (prop in target) return target[prop];
+			if (INJECTED.includes(prop)) return services[prop];
+			throw new Error(`cannot get property "${prop}" without inject`);
+		}
+	});
 	return {
 		ctx,
+		services,
 		async run(reqOpts) {
 			assert.ok(captured && captured.handler, 'handler not registered');
 			const req = makeReq(reqOpts);
@@ -149,16 +181,16 @@ test('registers a prefix route and applies trusted-host config', async (t) => {
 test('Host contract accepts current webStartup authorities and fails closed when it is absent', async () => {
 	const skin = await loadIndex();
 	assert.deepEqual(skin.inject, ['webServer']);
-	const remote = makeHarness({ trustedHosts: ['trusted.example'] });
+	const remote = makeHarness({ webStartup: { trustedHosts: ['trusted.example'] }, webRuntime: { trustedHosts: ['evil.example'] } });
 	skin.apply(remote.ctx);
 	const accepted = await remote.run({ headers: { ...J, host: 'trusted.example', origin: 'http://trusted.example' }, body: '{"method":"get"}' });
 	assert.equal(accepted.status, 200);
 	const denied = await remote.run({ headers: { ...J, host: 'evil.example' }, body: '{"method":"get"}' });
-	assert.equal(denied.status, 403);
-	const absent = makeHarness({ noStartup: true, legacy: true });
+	assert.equal(denied.status, 403, 'webRuntime grant must not override webStartup');
+	const absent = makeHarness({ webStartup: undefined, webRuntime: undefined });
 	skin.apply(absent.ctx);
 	const oldGrant = await absent.run({ headers: { ...J, host: 'evil.example' }, body: '{"method":"get"}' });
-	assert.equal(oldGrant.status, 403, 'retired webRuntime cannot authorize a remote origin');
+	assert.equal(oldGrant.status, 403, 'missing trust service cannot authorize a remote origin');
 });
 
 test('rejects non-JSON content-type with 415', async (t) => {
@@ -422,3 +454,54 @@ test('the reserved key and its version are documented in a file that ships in th
 	assert.deepEqual(schemaDocProblems(mutateClaimLine(text, mod.STATE_SCHEMA_KEY, (l) => l), mod.STATE_SCHEMA_KEY, mod.STATE_SCHEMA_VERSION), []);
 });
 
+// ── trustedAuthorities fallback chain (DSH 0.2.0 → 0.2.1+) ────────────────
+
+test('trustedAuthorities prefers webStartup.trustedHosts when both exist', async (t) => {
+	await loadIndex();
+	const harness = makeHarness({
+		webStartup: { trustedHosts: ['startup.example'] },
+		webRuntime: { trustedHosts: ['runtime.example'] }
+	});
+	mod.apply(harness.ctx);
+	// startup.example should be accepted, runtime.example rejected
+	const resStartup = await harness.run({ headers: { ...J, host: 'startup.example', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(resStartup.status, 200, 'webStartup authority accepted');
+	const resRuntime = await harness.run({ headers: { ...J, host: 'runtime.example', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(resRuntime.status, 403, 'webRuntime authority rejected when webStartup present');
+});
+
+test('trustedAuthorities falls back to webRuntime.trustedHosts when webStartup absent', async (t) => {
+	await loadIndex();
+	const harness = makeHarness({
+		webStartup: undefined,
+		webRuntime: { trustedHosts: ['fallback.example'] }
+	});
+	mod.apply(harness.ctx);
+	const res = await harness.run({ headers: { ...J, host: 'fallback.example', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(res.status, 200, 'webRuntime fallback accepted');
+});
+
+test('trustedAuthorities returns empty array when neither service present', async (t) => {
+	await loadIndex();
+	const harness = makeHarness({
+		webStartup: undefined,
+		webRuntime: undefined
+	});
+	mod.apply(harness.ctx);
+	// loopback still works (isLoopbackHostname guard), but arbitrary host blocked
+	const resLoopback = await harness.run({ headers: { ...J, host: 'localhost', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(resLoopback.status, 200, 'loopback always accepted');
+	const resArbitrary = await harness.run({ headers: { ...J, host: 'arbitrary.example', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(resArbitrary.status, 403, 'arbitrary host blocked with no trust source');
+});
+
+test('trustedAuthorities tolerates null services gracefully', async (t) => {
+	await loadIndex();
+	const harness = makeHarness({
+		webStartup: null,
+		webRuntime: null
+	});
+	mod.apply(harness.ctx);
+	const res = await harness.run({ headers: { ...J, host: 'localhost', 'sec-fetch-site': 'same-origin' }, body: '{"method":"get"}' });
+	assert.equal(res.status, 200, 'null services treated as absent, loopback still works');
+});
