@@ -306,19 +306,19 @@ dsh web   # 重启后恢复官方外观
 
 | 项 | 值 |
 |------|-----|
-| DeepSeek Harness (`dsh`) | **同一构建兼容三代宿主**：`0.1.0-rc.6` ~ `0.1.x`（稳定版）与 `0.2.0-rc.1` / `0.2.x`（peer 已放宽为 `>=0.1.0-rc.6 <0.3.0-0`，宿主换代由运行时能力探测兜底）。**宿主升级后皮肤消失但插件显示已装？** 多半是 peer 窗口把整包跳过了——应急出路：`dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>`（**用户自担风险的显式覆盖**，不是推荐做法），详见 [docs/desktop-support.md](./docs/desktop-support.md) |
-| Node.js | `>=18` |
+| DeepSeek Harness (`dsh`) | **此 dev-portable 本地候选仅适配 `0.2.2-alpha.3`**（`engines.dsh` 精确约束；`0.2.2-alpha.2`、`0.2.2-alpha.4`、`0.2.2` 均由宿主拒绝）。历史 npm 发行版的跨代兼容声明不适用于此候选；peer 自身的范围仍为 `>=0.1.0-rc.6 <0.3.0-0`，但 `engines.dsh` 优先阻断其他宿主。**宿主升级后皮肤消失但插件显示已装？** 核对实际安装包的 `engines.dsh`、宿主版本与组合层；不要将强制覆盖当作验收。显式覆盖命令 `dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>` 需**用户自担风险的显式覆盖**，不是推荐做法，见 [docs/desktop-support.md](./docs/desktop-support.md)。 |
+| Node.js | `>=24.9.0`（目标 DSH 下限） |
 | 浏览器 | 现代 Chromium / WebKit（依赖原生 CSS 变量与 `matchMedia`） |
 | 桌面端 | **第三方 DSH Desktop 壳**：已适配并实机复核（issue #50/#51/#55）。**官方 DSH Desktop**：证据只支持"**预期可加载**"，不支持"已支持"——profile 目录与"壳能加载本插件"这两件事本机已实测（装进 `~/.dsh/profiles/desktop`，用户重启壳后加载，活页读到过我方材质表；路径与读数见 `docs/publishing-to-npm.md` 8.4 与 `docs/desktop-support.md`），但**跨重启的设置持久化本机从未验证**，故本文档**不给**可复制的桌面安装命令。<!-- desktop-claim: load-expected-unverified -->`--profile` 取值必须用宿主**自带**的模板名，照抄第三方文档会装进空壳 profile；判断依据见 **[docs/desktop-support.md](./docs/desktop-support.md)** |
 
-> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。`0.2.0-rc.1` 起宿主按 peer 范围在 boot 阶段**整包跳过**不兼容插件，peer 窗口即本插件的对外兼容窗口，由回归门强制与 manifest 一致。**但宿主闸门只认 `@deepseek-ai/dsh` 前缀的 peer**：`@deepseek-ai/cordis` 与 `react` **不参与**宿主兼容判定（由包管理器的 semver 解析单独把关）。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](./docs/desktop-support.md)。
+> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。`0.2.0-rc.1` 起宿主按 peer 范围在 boot 阶段**整包跳过**不兼容插件，`engines.dsh` 精确约束是本候选的对外兼容闸门；peer 仅声明插件依赖的客户端包，不能代替目标宿主的整包准入检查。**但宿主闸门只认 `@deepseek-ai/dsh` 前缀的 peer**：`@deepseek-ai/cordis` 与 `react` **不参与**宿主兼容判定（由包管理器的 semver 解析单独把关）。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](./docs/desktop-support.md)。
 
 > **第三方目录（DSH-Store）现状**：`AI-Scarlett/DSH-Store#1411` 曾把本插件标为 catalog blocked。其中「`lib/client.js` 超过其审核面单文件上限」一条，已由对方 2026-10-15 的追评收回，原文与正文 sha256 存档在 [`docs/evidence/dsh-store-1411-followup-2026-10-15.md`](./docs/evidence/dsh-store-1411-followup-2026-10-15.md)；其追评留下的「扫描器证明不了 `require` 的有限调用集」由 10.16.0 处理（全文见 [docs/release-notes.md](./docs/release-notes.md)）。**本仓库不承诺收录状态会变绿**——是否放行取决于对方的审查流程。
 
 <details>
 <summary><b>📜 逐版本更新记录（10.23.0 → 9.9.0）</b></summary>
 
-**版本 10.23.1（本地候选，未发布）**：dev-portable 语义合并，保留 0.2.1 的 `webStartup` 信任列表与 0.2.0 的 `webRuntime` 回退、Cordis 属性访问回归；回归门 572 条：本地 `npm test` **537 通过、35 跳过**；质量审计 **229/229**（217 调色 + 12 工艺）。Host/共存插件/浏览器严格门未验证，不代表 Windows Portable 活页已可用。历史 10.16.1 记录见 [docs/release-notes.md](./docs/release-notes.md)。
+**版本 10.23.1（本地候选，未发布）**：本分支当前仅锁定 DSH `0.2.2-alpha.3`（`engines.dsh` 精确约束），删除目标宿主已移除的 `dsh-client-runtime` 声明/回退，并将持久化路由交由 Connection 做浏览器会话鉴权。回归门 571 条：质量审计 **229/229**（217 调色 + 12 工艺）。目标宿主的 `_fade` 已移除、侧栏内边距从 12px 变为 8px；旧版 wash 中依赖已移除元素的夹具不在目标契约内，`DSH_WASH_STRICT=1 npm run wash:check` 在目标上改量编译版侧栏 CSS 的脚区与未换肤对照（普通态/水洗态）及桌面 underlay。删除脚区负 margin/padding 布局覆盖，保留局部着色重置；隔离 Chromium 的脚区、内部按钮和诱饵计算样式及点击均已测，包含负 margin 反例。这不是完整 DSH Web DOM 或 Windows Portable 活页验收；旧版跨代兼容声明不适用于本候选。历史 10.16.1 记录见 [docs/release-notes.md](./docs/release-notes.md)。
 
 **版本 10.23.0（2026-10-23）**：回归门 **571/571**、质量审计 **229/229**（217 调色 + 12 工艺）。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.23.0`。逐版本全文（含当时的实测读数、反向破坏记录与边界）已迁到 **[docs/release-notes.md](./docs/release-notes.md)**，原文未改。
 
@@ -393,7 +393,7 @@ ThemePresenter 所有，宿主 `dispose()` 会把它擦掉，于是"属性缺席
 
 客户端 bundle 直接以 `__ModuleLoader__` 格式编写（即 tsdown 为官方 `ui-*` 包输出的形态），**免构建**。
 `lib/client.js` 只能 `require` 模块表实体：平台种子词（`react`、`react/jsx-runtime`、…）与已注册客户端
-bundle（`@deepseek-ai/dsh-client-runtime/client`、…）。
+bundle（`@deepseek-ai/dsh-client-store`、…）。
 
 - **新增一套内置皮肤**：在 `lib/client.js` 的 `SKINS` 数组加一个对象（`id` + `colorScheme` + `tokens`），
   它即自动出现在设置里；记得在**全部 8 种语言词典**（`zh`/`en`/`ja`/`ko`/`es`/`fr`/`de`/`ru`）补 `skin.<id>` 文案。

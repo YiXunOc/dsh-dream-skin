@@ -43,6 +43,7 @@ function findCordis() {
 	const cands = [];
 	const addHost = (base) => {
 		if (!base) return;
+		cands.push(path.join(base, 'vendor', 'cordis'));
 		cands.push(path.join(base, 'cordis'));
 		cands.push(path.join(base, '@deepseek-ai', 'cordis'));
 		cands.push(path.join(base, 'node_modules', '@deepseek-ai', 'cordis'));
@@ -120,6 +121,10 @@ async function mount(CORDIS, services) {
 		name: 'test-provider',
 		apply(ctx) {
 			ctx.provide('webServer', { register(route) { captured = route; return () => {}; } });
+			ctx.provide('connection', { requestRejection(req) {
+				if (req.headers.host === 'evil.example') return 403;
+				return req.headers.cookie === 'test-session' ? undefined : 401;
+			} });
 			for (const [name, value] of Object.entries(services)) ctx.provide(name, value);
 		}
 	});
@@ -155,60 +160,47 @@ test('real cordis: a non-injected service is unreadable as a property, readable 
 	assert.equal(readings.getMissing, undefined, 'ctx.get returns undefined for an absent service');
 });
 
-test('real cordis: 0.2.1-shaped host (webStartup, no webRuntime) serves the API', async (t) => {
-	const CORDIS = findCordis();
-	if (!CORDIS) return t.skip(SKIP_REASON);
-	const { captured } = await mount(CORDIS, { webStartup: { trustedHosts: ['trusted.example'] } });
-	assert.ok(captured && captured.handler, 'the host half must register its route');
-	const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cordis-'));
-	const prev = process.env.DSH_HOME;
-	process.env.DSH_HOME = home;
-	try {
-		const loop = await call(captured.handler, { headers: { ...J, host: '127.0.0.1:19387' }, body: GET });
-		assert.equal(loop.status, 200, 'loopback request must succeed on a webStartup host');
-		assert.deepEqual(loop.payload, { ok: true, value: {} });
-		const trusted = await call(captured.handler, { headers: { ...J, host: 'trusted.example' }, body: GET });
-		assert.equal(trusted.status, 200, 'the webStartup trusted authority must be honoured');
-		const foreign = await call(captured.handler, { headers: { ...J, host: 'evil.example' }, body: GET });
-		assert.equal(foreign.status, 403, 'an unlisted authority must still be refused');
-	} finally {
-		if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev;
-		try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
-	}
-});
-
-test('real cordis: 0.2.0-shaped host (webRuntime only) still honours its trusted authority', async (t) => {
-	const CORDIS = findCordis();
-	if (!CORDIS) return t.skip(SKIP_REASON);
-	const { captured } = await mount(CORDIS, { webRuntime: { trustedHosts: ['legacy.example'] } });
-	assert.ok(captured && captured.handler, 'the host half must register its route');
-	const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cordis-'));
-	const prev = process.env.DSH_HOME;
-	process.env.DSH_HOME = home;
-	try {
-		const res = await call(captured.handler, { headers: { ...J, host: 'legacy.example' }, body: GET });
-		assert.equal(res.status, 200, 'the webRuntime fallback must still be read');
-	} finally {
-		if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev;
-		try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
-	}
-});
-
-test('real cordis: no trust service at all — the host half mounts, loopback works', async (t) => {
+test('real target Cordis: injected Connection rejects anonymous loopback and admits authenticated state', async (t) => {
 	const CORDIS = findCordis();
 	if (!CORDIS) return t.skip(SKIP_REASON);
 	const { captured } = await mount(CORDIS, {});
-	assert.ok(captured && captured.handler, 'issue #109: a missing optional service must not keep the entry pending');
+	assert.ok(captured && captured.handler, 'webServer + Connection must activate the host half');
 	const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cordis-'));
 	const prev = process.env.DSH_HOME;
 	process.env.DSH_HOME = home;
 	try {
-		const loop = await call(captured.handler, { headers: { ...J, host: 'localhost' }, body: GET });
-		assert.equal(loop.status, 200, 'loopback is the whole grant when no service provides more');
-		const foreign = await call(captured.handler, { headers: { ...J, host: 'evil.example' }, body: GET });
+		const anonymous = await call(captured.handler, { headers: { ...J, host: '127.0.0.1:19387' }, body: GET });
+		assert.equal(anonymous.status, 401, 'loopback alone cannot read wallpaper state');
+		const authorized = await call(captured.handler, { headers: { ...J, host: '127.0.0.1:19387', cookie: 'test-session' }, body: GET });
+		assert.equal(authorized.status, 200);
+		assert.deepEqual(authorized.payload, { ok: true, value: {} });
+		const foreign = await call(captured.handler, { headers: { ...J, host: 'evil.example', cookie: 'test-session' }, body: GET });
 		assert.equal(foreign.status, 403);
 	} finally {
 		if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev;
 		try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
 	}
+});
+
+test('real target Cordis: Connection is required, so a missing provider leaves the route pending', async (t) => {
+	const CORDIS = findCordis();
+	if (!CORDIS) return t.skip(SKIP_REASON);
+	const { Context } = await import(pathToFileURL(path.join(CORDIS, 'lib', 'index.js')).href);
+	const mod = await import(pathToFileURL(path.join(__dirname, '..', 'lib', 'index.js')).href);
+	const app = new Context();
+	let captured = null;
+	app.plugin({ name: 'server', apply(ctx) { ctx.provide('webServer', { register(route) { captured = route; return () => {}; } }); } });
+	await tick();
+	app.plugin(mod);
+	await tick(60);
+	assert.equal(captured, null, 'the persistence route must not mount without authentication');
+});
+
+test('real target Cordis: legacy optional trust services are not required', async (t) => {
+	const CORDIS = findCordis();
+	if (!CORDIS) return t.skip(SKIP_REASON);
+	const { captured } = await mount(CORDIS, {});
+	assert.ok(captured && captured.handler, 'Connection + webServer suffice without legacy webStartup/webRuntime');
+	const unauthorized = await call(captured.handler, { headers: { ...J, host: 'localhost' }, body: GET });
+	assert.equal(unauthorized.status, 401);
 });

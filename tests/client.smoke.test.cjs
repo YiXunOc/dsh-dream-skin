@@ -519,32 +519,19 @@ test('bundle factory evaluates and exports the expected surface', () => {
 	assert.ok('SETTINGS_NS' in e);
 });
 
-test('issue #43: stable-DSH fallback — module table has no dsh-client-store, resolves via dsh-client-runtime/client', () => {
-	// Simulates a stable host (≤ 0.1.1-rc.x): requiring the master-only
-	// `@deepseek-ai/dsh-client-store` seed throws a table-miss Error and the
-	// pre-split `@deepseek-ai/dsh-client-runtime/client` is what the platform
-	// provides. The bundle must still evaluate, expose its full surface and
-	// register its defineStore specs through the fallback module.
-	const h = buildSandbox();
-	const runtime = makeRuntime();
+test('target host: removed runtime seed is never requested when client-store is missing', () => {
+	const asked = [];
+	const warns = [];
+	const h = buildSandbox({ console: { warn: (m) => warns.push(String(m)), log() {}, error() {} } });
 	const e = h.factory((s) => {
+		asked.push(s);
 		if (s === 'react/jsx-runtime') return { jsx: () => 0, jsxs: () => 0 };
 		if (s === 'react') return REACT;
-		if (s === '@deepseek-ai/dsh-client-store') {
-			throw new Error('client-modules: require("' + s + '") missed the module table');
-		}
-		if (s === '@deepseek-ai/dsh-client-runtime/client') return runtime.RT;
-		throw new Error('unexpected require: ' + s);
+		throw new Error('missing ' + s);
 	});
-	assert.equal(typeof e.apply, 'function');
-	assert.ok(Array.isArray(e.inject));
-	assert.ok(Array.isArray(e.SKINS));
-	assert.ok(e.SKINS.length > 0);
-	assert.ok('SETTINGS_NS' in e);
-	// defineStore specs materialize during apply (slot registration), so run the
-	// full apply path to prove the stores are created through the fallback module.
-	e.apply(makeApplyContext(h));
-	assert.ok(runtime.specs.length > 0, 'defineStore specs registered through the fallback module');
+	assert.deepEqual(asked, ['react/jsx-runtime', 'react', '@deepseek-ai/dsh-client-store']);
+	assert.deepEqual(e.SKINS, []);
+	assert.ok(warns.some((w) => w.includes('plugin disabled')));
 });
 
 test('issue #43 / blue-team R3: when no store seed resolves, the factory degrades to a dumb module (never throws)', () => {
@@ -2192,7 +2179,7 @@ test('liquid-glass material CSS is injected on leaf cards only (no fixed-modal a
 	//   3. no CLASS-FORM `_footArea` selector survives, which is what "去哈希依赖" means
 	//      here: `.anything_footArea` is addressable only by a host that keeps its hash.
 	assert.ok(css.includes(SIDEBAR_PROBE_SEL), 'sidebar footer/settings pinned to one plane, through the hash-free anchors');
-	assert.equal(css.split(SIDEBAR_PROBE_SEL + ' {').length - 1, 2, 'the foot plane is exactly two rules (alignment + erase) — more means an unclaimed decision, fewer means one was dropped');
+	assert.equal(css.split(SIDEBAR_PROBE_SEL + ' {').length - 1, 1, 'one paint-only footer rule; host owns layout and geometry');
 	assert.ok(!/\.[\w-]+_footArea/.test(css), 'no class-form sidebar foot anchor may survive: only the suffix form is hash-free');
 	assert.ok(!/\.[\w-]+_footerActions/.test(css), 'no class-form footerActions anchor: `_footerActions` is shared with the question card, so it must stay scoped under `_footArea`');
 	assert.ok(css.includes('.qDHVXG_fade'), 'list-end fade removed for a uniform left column');

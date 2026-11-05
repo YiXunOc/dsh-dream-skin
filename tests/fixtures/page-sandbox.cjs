@@ -293,7 +293,7 @@ function makeRequire({ storeMissing = false } = {}) {
 	return (s) => {
 		if (s === 'react/jsx-runtime') return { jsx: () => 0, jsxs: () => 0 };
 		if (s === 'react') return REACT;
-		if (s === '@deepseek-ai/dsh-client-store' || s === '@deepseek-ai/dsh-client-runtime/client') {
+		if (s === '@deepseek-ai/dsh-client-store') {
 			if (storeMissing) throw new Error('client-modules: require("' + s + '") missed the module table');
 			return RT;
 		}

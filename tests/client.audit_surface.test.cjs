@@ -165,9 +165,9 @@ test('audit surface: no value ever reaches require() in the browser half', () =>
 		'every require() argument must be a string literal written at the call site — a computed specifier makes the caller set unprovable (DSH-Store#1411)');
 	// Vacuity guard, deliberately AFTER the semantic one so each disease names itself: a scan that
 	// stops matching would otherwise report "no non-literals found" about an empty list.
-	assert.ok(args.length >= 4, `the scan must actually see the seed call sites, saw ${args.length}`);
+	assert.ok(args.length >= 3, `the scan must actually see the seed call sites, saw ${args.length}`);
 	const specs = [...new Set(args.map(unquote))];
-	assert.ok(specs.length >= 4, `at least the four documented seeds must be enumerable, saw ${specs.length}`);
+	assert.ok(specs.length >= 3, `at least the three documented seeds must be enumerable, saw ${specs.length}`);
 	for (const s of specs) {
 		assert.ok(s.length > 0, 'an empty specifier would be a scan hole, not a module');
 		assert.match(s, MODULE_ID, `"${s}" is not a plain module id (no dot segments, no empty segment)`);
@@ -187,7 +187,7 @@ test('audit surface: requireSeed is handed a thunk, never a name', () => {
 			calls.push(code.slice(at + 'requireSeed('.length).trim());
 		}
 	}
-	assert.ok(calls.length >= 4, `all four seed call sites must be visible, saw ${calls.length}`);
+	assert.ok(calls.length >= 3, `all three seed call sites must be visible, saw ${calls.length}`);
 	for (const raw of calls) {
 		// Whitespace is folded first (round-3 R-6 lesson): a pin matched to an arrow function's exact
 		// spaces reddens on a formatter run, and brittle gates get deleted.
@@ -198,11 +198,10 @@ test('audit surface: requireSeed is handed a thunk, never a name', () => {
 });
 
 test('audit surface: the documented seed table and the bundle call sites are the same list, in order', () => {
-	// Two rulers over one fact, checked BOTH ways and ORDER-sensitively: candidate order is
-	// behaviour (master seed first, stable seed second — issue #43).
+	// The target host has one store seed; no removed fallback may be requested.
 	const docs = sectionRows('可审计能力面').map((r) => r.token);
 	const code = [...new Set(callArgs(BUNDLE, 'require').map(unquote))];
-	assert.ok(docs.length >= 4, `the document table must enumerate the seeds, found ${docs.length} rows`);
+	assert.ok(docs.length >= 3, `the document table must enumerate the seeds, found ${docs.length} rows`);
 	assert.deepEqual(docs, code,
 		'docs/desktop-support.md 可审计能力面 must list exactly the specifiers the bundle can require, in probe order');
 });
@@ -217,7 +216,7 @@ test('audit surface: every seed the browser half asks for is a declared peer', (
 	// Same self-guard as the first case — this leg iterates a set, so an empty scan sailed through
 	// it green before the guard existed (measured: F1).
 	assert.equal(specs.length, args.length, 'every require() argument must be a literal for this leg to have anything to check');
-	assert.ok(specs.length >= 4, `the peer leg must enumerate the seeds, saw ${specs.length} of ${args.length} call sites`);
+	assert.ok(specs.length >= 3, `the peer leg must enumerate the seeds, saw ${specs.length} of ${args.length} call sites`);
 	for (const spec of specs) {
 		assert.match(spec, MODULE_ID, `"${spec}" must be a plain module id, not a path`);
 		const covered = peers.some((p) => spec === p || spec.startsWith(p + '/'));
@@ -226,8 +225,7 @@ test('audit surface: every seed the browser half asks for is a declared peer', (
 });
 
 test('audit surface: at runtime the bundle asks for exactly those seeds, and nothing else', () => {
-	// The behavioural half. Text can be reworded; this is what the module actually does on boot,
-	// sampled on BOTH host generations (store present, store missing).
+	// The target 0.2.2-alpha.3 host has only the client-store seed.
 	const askedBy = ({ storeMissing = false } = {}) => {
 		const asked = [];
 		const inner = makeRequire({ storeMissing });
@@ -237,14 +235,9 @@ test('audit surface: at runtime the bundle asks for exactly those seeds, and not
 		return asked;
 	};
 	const docs = sectionRows('可审计能力面').map((r) => r.token);
-	const modern = askedBy({ storeMissing: false });
-	const stable = askedBy({ storeMissing: true });
-	assert.deepEqual(modern, docs.slice(0, 3),
-		'a master-generation host must be asked for exactly jsx-runtime, react, dsh-client-store — in that order');
-	assert.deepEqual(stable, docs,
-		'a stable-generation host must additionally be asked for the fallback seed, and STILL for nothing outside the table');
-	assert.deepEqual([...new Set(modern.concat(stable))], docs,
-		'the two boots together must cover the documented table exactly — a seed nobody asks for is a stale row');
+	assert.deepEqual(askedBy(), docs);
+	assert.deepEqual(askedBy({ storeMissing: true }), docs,
+		'missing target store seed degrades without requesting the removed runtime');
 });
 
 test('audit surface: every fetch call site uses the one constant, and that constant names the host route', () => {

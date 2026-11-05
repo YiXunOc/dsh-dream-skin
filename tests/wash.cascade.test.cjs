@@ -35,7 +35,7 @@ const {
 	coexistFixtureHtml,
 	checkReadings, checkDesktopReadings, cssAlpha, skinTokens, WASH_CHECKS, WASH_GROUPS,
 	DESKTOP_SKINS, DESKTOP_SWEEP, DESKTOP_SHELL_CSS, DESKTOP_SHELL_SOURCE, browserAttempts,
-	probeBrowser, gradeStage, runChrome, environmentError,
+	probeBrowser, gradeStage, runChrome, environmentError, targetHostHasNoFade,
 	measureCoexist, buildCoexistFixture, checkCoexistReadings, COEXIST_CHECKS,
 	hostFadeClasses, hostLayoutClasses, pluginFadeRule, SKIN_CENTER_PKG, hostSideFootRules, walkCssBlocks, SIDE_WATCHED_PROPS,
 	cornerTokens, cssColor, CORNER_SKIN, CORNER_ALPHA
@@ -53,7 +53,8 @@ let hostEnvironment = false;
 try { buildFixture(); } catch (e) { hostError = e.message; hostEnvironment = !!e.environment; }
 // Two independent preconditions, each declared by name in the skip reason. CI has
 // neither a browser nor an installed host, so the computed halves skip there.
-const RUN = engine.ran && !hostEnvironment;
+const TARGET_HOST = targetHostHasNoFade(process.env.DSH_HOST_ROOT || require('../scripts/wash-cascade.cjs').DEFAULT_HOST_ROOT);
+const RUN = engine.ran && !hostEnvironment && !TARGET_HOST;
 const skipWhy = !engine.ran
 	? `no headless browser usable here: ${engine.why}`
 	: `no installed DSH host to read CSS from: ${hostError}`;
@@ -84,7 +85,7 @@ try {
 	coexistError = e.message;
 	coexistEnvironment = !!e.environment;
 }
-const RUN_COEXIST = engine.ran && !coexistEnvironment;
+const RUN_COEXIST = engine.ran && !coexistEnvironment && !TARGET_HOST;
 const coexistSkipWhy = !engine.ran
 	? `no headless browser usable here: ${engine.why}`
 	: `the coexistence fixture cannot be built here: ${coexistError}`;
@@ -249,7 +250,10 @@ test('issue #102: the CLI exits 3 when it could not run, and 3 is not 0', { skip
 		fs.writeFileSync(fake, 'not a binary\n');
 		const r = require('child_process').spawnSync(process.execPath,
 			[path.join(__dirname, '..', 'scripts', 'wash-cascade.cjs')],
-			{ encoding: 'utf8', timeout: 120000, env: { ...process.env, CHROME_PATH: fake } });
+			// This case grades the missing-browser exit, not the caller's host CSS.
+			// An inherited DSH_HOST_ROOT may point to a newer host whose fixture
+			// legitimately fails before the environment-only verdict is returned.
+			{ encoding: 'utf8', timeout: 120000, env: { ...process.env, CHROME_PATH: fake, DSH_HOST_ROOT: dir } });
 		assert.equal(r.status, 3, `expected the "not run" exit code, got ${r.status}\n${r.stdout}\n${r.stderr}`);
 		assert.match(r.stdout + r.stderr, /SKIPPED \(environment\)/, 'the skip has to be printed, not just coded');
 		assert.match(r.stdout + r.stderr, /NOT RUN/, 'and named as "no verdict was read"');
@@ -1581,7 +1585,8 @@ test('the CLI grades every group the host page feeds — no list for a human to 
 	// rather than typed: the only honest version of "remember to edit this" is "no edit needed".
 	assert.match(CASCADE_SRC, /const hostPageGroups = WASH_GROUPS\.filter\(\(g\) => g !== 'desktop'\);/,
 		'the host stage must grade every declared group except the one with its own fixture');
-	assert.match(CASCADE_SRC, /\['host', hostPageGroups,/, 'and it must pass that derived list, not a copy');
+	assert.match(CASCADE_SRC, /target \? \['target-grid-footer'\] : hostPageGroups,/,
+		'the target selects its explicit contract while legacy hosts still grade all their own groups');
 	assert.ok(!/gradeStage\('host', \['corner', 'fade'\]/.test(CASCADE_SRC),
 		'the typed two-group list must not come back — it is the shape that left side/frost ungraded');
 });

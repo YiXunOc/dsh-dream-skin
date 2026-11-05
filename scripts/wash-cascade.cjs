@@ -226,6 +226,19 @@ function hostFadeClasses(parts) {
 	return { fadeClass: fade[1], chatClass: chat[1] };
 }
 
+/** The exact target removed the workspace `_fade`: never invent an old box for it. */
+function targetHostHasNoFade(root) {
+	const file = path.join(root, 'dsh-client-ui-workspace', 'lib', 'client.js');
+	const sidebar = hostCss(root, 'dsh-client-ui-sidebar', '_footArea');
+	const chat = hostCss(root, 'dsh-client-ui-chat', '_fadeTop');
+	return fs.existsSync(file) && sidebar && chat
+		&& !fs.readFileSync(file, 'utf8').includes('_fade')
+		&& /_scrollFade\b/.test(sidebar)
+		&& /_scrollArea\{[^}]*grid-template-columns:/.test(sidebar)
+		&& /_regionArea\{[^}]*grid-area:4\/2/.test(sidebar)
+		&& /_footArea\{[^}]*display:flex/.test(sidebar);
+}
+
 /**
  * 10.9.1 — the three AppFrame names, derived the same way, and this half is not cosmetic.
  * Our own rule reaches the frame STRUCTURALLY (`div:has(> [data-shell-overlay])`), so a
@@ -622,6 +635,59 @@ function buildFixture(opts = {}) {
 	parts.insetRegionClass = inset.regionClass;
 	parts.insetRegionRule = inset.regionRule;
 	return parts;
+}
+
+/** Measure the current host's footer against its own compiled CSS without an obsolete workspace fade. */
+function measureTargetHost(opts = {}) {
+	const root = opts.root || DEFAULT_HOST_ROOT;
+	const sidebar = hostCss(root, 'dsh-client-ui-sidebar', '_footArea');
+	if (!sidebar) throw new Error('target sidebar CSS unreadable or no _footArea rule');
+	const prefix = sidebar.match(/\.([\w-]+)_footArea(?:[\s,{.:]|$)/)?.[1];
+	if (!prefix || !new RegExp(`\\.${prefix}_scrollArea\\{[^}]*grid-template-columns:`).test(sidebar)
+		|| !new RegExp(`\\.${prefix}_regionArea\\{[^}]*grid-area:4/2`).test(sidebar)
+		|| !new RegExp(`\\.${prefix}_footArea\\{[^}]*display:flex`).test(sidebar)) {
+		throw new Error('target sidebar grid/foot contract changed — refusing an unrepresentative fixture');
+	}
+	const source = fs.readFileSync(path.join(REPO, 'lib', 'client.js'), 'utf8');
+	const material = extractSheets(source).find((s) => /material/.test(s.id))?.css;
+	if (!material) throw new Error('material sheet is absent');
+	const names = ['root', 'regionArea', 'footArea', 'settingsArea', 'footerActions'].map((s) => `${prefix}_${s}`);
+	const html = (css) => `<!doctype html><html><head><style>${sidebar}</style><style>${css}</style><style>html,body{margin:0}.fixture-decoy_footerActions{background:rgb(7,7,7);margin:0;border:1px solid red}</style></head><body>
+	<div class="${names[0]}" style="width:280px;height:400px"><div class="${names[1]}" id="region">Region</div><div class="${names[2]}" id="foot"><div class="${names[4]}" id="actions"><button id="action">Action</button></div><div class="${names[3]}" id="settings">Settings</div></div></div><div class="fixture-decoy_footerActions" id="decoy">Decoy</div><output id="count">0</output>
+	<script>document.getElementById('action').onclick=()=>document.getElementById('count').textContent='1';
+	const sample=()=>({ ...Object.fromEntries(['region','foot','actions','settings','decoy'].map(id=>{const e=document.getElementById(id),s=getComputedStyle(e),r=e.getBoundingClientRect();return [id,{left:s.marginLeft,right:s.marginRight,padLeft:s.paddingLeft,padRight:s.paddingRight,width:s.width,bg:s.backgroundColor,shadow:s.boxShadow,border:s.borderTopWidth,rectLeft:r.left,rectRight:r.right}]})),count:document.getElementById('count').textContent});
+	const plain=sample();document.getElementById('action').click();document.documentElement.setAttribute('data-dsh-dream-skin-wash','');document.title='DSH_RESULTS'+JSON.stringify([plain,sample()]);</script></body></html>`;
+	const actual = runChrome(html(material), opts.env);
+	if (!actual.ran || actual.error) return actual;
+	const baseline = runChrome(html(''), opts.env);
+	if (!baseline.ran || baseline.error) return baseline;
+	return { ...actual, baseline: baseline.readings };
+}
+
+function checkTargetHostReadings(result) {
+	const { readings, baseline } = result;
+	if (!Array.isArray(readings) || readings.length !== 2 || !Array.isArray(baseline) || baseline.length !== 2) return ['target fixture did not produce two full states and a host-only control'];
+	const ids = ['region', 'foot', 'actions', 'settings', 'decoy'];
+	for (const row of [...readings, ...baseline]) {
+		if (!row || ids.some((id) => !row[id] || !['left', 'right', 'padLeft', 'padRight', 'width', 'bg', 'shadow', 'border', 'rectLeft', 'rectRight'].every((key) => Object.hasOwn(row[id], key)))) {
+			return ['target fixture lost a required computed field — refusing a thinner page'];
+		}
+	}
+	const problems = [];
+	for (const state of [0, 1]) {
+		const row = baseline[state];
+		for (const id of ['region', 'foot', 'actions', 'settings']) {
+			if (row[id].left !== '0px' || row[id].right !== '0px' || row[id].padLeft !== '0px' || row[id].padRight !== '0px') problems.push(`${id}: host-only control no longer has a zero-inset footer contract`);
+		}
+		if (row.foot.rectLeft !== row.region.rectLeft || row.foot.rectRight !== row.region.rectRight) problems.push('host-only footer is not aligned with region');
+	}
+	for (let i = 0; i < 2; i++) {
+		for (const id of ['region', 'foot', 'actions', 'settings', 'decoy']) {
+			if (JSON.stringify(readings[i][id]) !== JSON.stringify(baseline[i][id])) problems.push(`${id}: skin changed the host's computed paint/geometry in state ${i}`);
+		}
+	}
+	if (readings[0].count !== '0' || readings[1].count !== '1') problems.push('footer button lost its click behavior');
+	return problems;
 }
 
 /** The page: host chrome on top, plugin sheet above it, three samples taken in one task. */
@@ -1729,7 +1795,7 @@ function checkReadings(readings, groups) {
 }
 
 module.exports = {
-	measure, measureDesktop, measureCoexist, buildFixture, buildDesktopFixture, buildCoexistFixture,
+	measure, measureTargetHost, checkTargetHostReadings, targetHostHasNoFade, measureDesktop, measureCoexist, buildFixture, buildDesktopFixture, buildCoexistFixture,
 	fixtureHtml, desktopFixtureHtml, coexistFixtureHtml,
 	checkDesktopReadings, checkCoexistReadings, COEXIST_CHECKS, cssAlpha, skinTokens, DESKTOP_SKINS,
 	cornerTokens, cssColor, CORNER_SKIN, CORNER_ALPHA,
@@ -1785,6 +1851,7 @@ function gradeStage(label, groups, run) {
 	if (r.error) return { kind: 'fail', label, lines: [`${label}: ${r.error}\n${(r.dom || '').slice(0, 300)}`] };
 	for (const x of r.readings) console.log(JSON.stringify(x));
 	const problems = label === 'desktop' ? checkDesktopReadings(r.readings)
+		: label === 'target-host' ? checkTargetHostReadings(r)
 		: label === 'coexist' ? checkCoexistReadings(r.readings)
 			: checkReadings(r.readings, groups);
 	return { kind: problems.length ? 'fail' : 'ok', label, lines: problems.map((p) => `${label}: ${p}`) };
@@ -1860,9 +1927,9 @@ function cliOutcome(stages, opts = {}) {
 		// checker. A summary that names more than it graded is the same failure family as a check
 		// that reads undefined and calls it agreement.
 		+ stages.map((s) => `${s.label}[${(s.groups || []).join('/') || 'NOTHING'}]`).join(' ')
-		+ ' — host: corner 16px -> 0px -> 16px, fade gradient -> none -> gradient, chat mask untouched, side foot plane flush with the host region, frost anchors reach their boxes and the scoped _panel does not leak; '
-		+ 'desktop: shell paint opaque -> transparent -> opaque on both skins, with nothing opaque left in the way under a wash; '
-		+ 'coexist: band gone under either lane, and the inline probe says whose declaration is the stronger one.';
+		+ (stages.some((s) => s.label === 'target-host')
+			? ' — target: compiled host footer paint/geometry equals the unskinned control in plain/wash states; button and decoy survive; desktop: underlay clears and restores on both skins.'
+			: ' — host: corner 16px -> 0px -> 16px, fade gradient -> none -> gradient, chat mask untouched, side foot plane flush with the host region, frost anchors reach their boxes and the scoped _panel does not leak; desktop: shell paint opaque -> transparent -> opaque on both skins; coexist: band gone under either lane.');
 	return outcome;
 }
 
@@ -1877,10 +1944,12 @@ if (require.main === module) {
 	// there). A list a human has to remember to extend is the finding; the gate for it is
 	// `tests/wash.cascade.test.cjs`'s "the CLI grades every host-page group".
 	const hostPageGroups = WASH_GROUPS.filter((g) => g !== 'desktop');
+	const target = targetHostHasNoFade(DEFAULT_HOST_ROOT);
 	const stageSpecs = [
-		['host', hostPageGroups, () => measure()],
+		[target ? 'target-host' : 'host', target ? ['target-grid-footer'] : hostPageGroups,
+			target ? () => measureTargetHost() : () => measure()],
 		['desktop', ['desktop'], () => measureDesktop()],
-		['coexist', ['coexist'], () => measureCoexist()]
+		...(!target ? [['coexist', ['coexist'], () => measureCoexist()]] : [])
 	];
 	const stages = stageSpecs.map(([label, groups, run]) => Object.assign(gradeStage(label, groups, run), { label, groups }));
 	const strict = strictRequested(process.env);

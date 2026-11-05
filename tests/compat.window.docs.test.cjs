@@ -47,7 +47,7 @@ function gatePeers() {
 /** The window as the manifest states it. Every gate peer must agree. */
 function liveRange() {
 	const peers = gatePeers();
-	assert.ok(peers.length >= 6, `expected the six dsh-client-* peers, found ${peers.length}`);
+	assert.ok(peers.length >= 5, `expected the five target dsh-client-* peers, found ${peers.length}`);
 	const ranges = [...new Set(peers.map(([, range]) => range))];
 	assert.equal(
 		ranges.length,

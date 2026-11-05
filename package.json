@@ -64,7 +64,8 @@
 		"美化"
 	],
 	"engines": {
-		"node": ">=18"
+		"node": ">=24.9.0",
+		"dsh": "0.2.2-alpha.3"
 	},
 	"scripts": {
 		"test": "node --test tests/*.test.cjs",
@@ -87,7 +88,7 @@
 		},
 		"client": {
 			"inject": [
-				"@deepseek-ai/dsh-client-runtime",
+				"@deepseek-ai/dsh-client-store",
 				"@deepseek-ai/dsh-client-locale",
 				"@deepseek-ai/dsh-client-ui-theme",
 				"@deepseek-ai/dsh-client-ui-settings",
@@ -100,7 +101,6 @@
 	"peerDependencies": {
 		"@deepseek-ai/cordis": "^4.0.1 || >=4.0.5-0 <5",
 		"@deepseek-ai/dsh-client-locale": ">=0.1.0-rc.6 <0.3.0-0",
-		"@deepseek-ai/dsh-client-runtime": ">=0.1.0-rc.6 <0.3.0-0",
 		"@deepseek-ai/dsh-client-store": ">=0.1.0-rc.6 <0.3.0-0",
 		"@deepseek-ai/dsh-client-ui-settings": ">=0.1.0-rc.6 <0.3.0-0",
 		"@deepseek-ai/dsh-client-ui-settings-general": ">=0.1.0-rc.6 <0.3.0-0",
@@ -112,9 +112,6 @@
 			"optional": true
 		},
 		"@deepseek-ai/dsh-client-locale": {
-			"optional": true
-		},
-		"@deepseek-ai/dsh-client-runtime": {
 			"optional": true
 		},
 		"@deepseek-ai/dsh-client-store": {

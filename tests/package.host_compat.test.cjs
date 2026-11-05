@@ -38,7 +38,11 @@ const checkedPeers = () => Object.fromEntries(Object.entries(pkg.peerDependencie
 test('host gate: our peer ranges reproduce the verdicts the real dsh checker returned', () => {
 	assert.ok(FIXTURE.table.length >= 6, 'fixture must cover several host generations');
 	for (const row of FIXTURE.table) {
-		assert.deepEqual(failingPeers(pkg.peerDependencies, row.runtime), row.after.peers, `verdict mismatch for dsh ${row.runtime}`);
+		// The archived fixture belongs to the old four-seed package; retain its
+		// historic verdict, but remove the now-deleted runtime peer when comparing
+		// this target-only manifest's remaining range behavior.
+		const remaining = row.after.peers.filter((name) => name !== '@deepseek-ai/dsh-client-runtime');
+		assert.deepEqual(failingPeers(pkg.peerDependencies, row.runtime), remaining, `verdict mismatch for dsh ${row.runtime}`);
 	}
 });
 

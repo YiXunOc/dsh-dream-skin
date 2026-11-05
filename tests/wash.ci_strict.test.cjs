@@ -34,7 +34,7 @@ const { spawnSync } = require('child_process');
 
 const {
 	cliOutcome, strictRequested, gradeStage, environmentError, probeBrowser,
-	buildFixture, buildDesktopFixture, DEFAULT_HOST_ROOT
+	buildFixture, buildDesktopFixture, DEFAULT_HOST_ROOT, targetHostHasNoFade
 } = require('../scripts/wash-cascade.cjs');
 
 const GATE = path.join(__dirname, '..', 'scripts', 'wash-cascade.cjs');
@@ -202,19 +202,24 @@ const lit = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 test('Roadmap M: the CLI itself — strict + a browser that is not there = exit 4 naming the browser', () => {
 	const bogus = path.join(os.tmpdir(), `dsh-no-such-browser-${process.pid}.exe`);
-	const strict = runCli({ CHROME_PATH: bogus, DSH_WASH_STRICT: '1' });
-	assert.equal(strict.code, 4, `strict mode must refuse a missing browser, got ${strict.code}\n${strict.out}`);
-	assert.match(strict.out, /MISSING browser/, 'and name it');
-	assert.match(strict.out, new RegExp(lit(bogus)), 'naming the bad path is what makes it fixable');
-	assert.match(strict.out, /STRICT MODE/);
+	const host = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ci-no-host-cli-'));
+	try {
+		const strict = runCli({ CHROME_PATH: bogus, DSH_HOST_ROOT: host, DSH_WASH_STRICT: '1' });
+		assert.equal(strict.code, 4, `strict mode must refuse a missing browser, got ${strict.code}\n${strict.out}`);
+		assert.match(strict.out, /MISSING browser/, 'and name it');
+		assert.match(strict.out, new RegExp(lit(bogus)), 'naming the bad path is what makes it fixable');
+		assert.match(strict.out, /STRICT MODE/);
 
-	// Same broken environment, no strict flag: exit 3, printed as a skip, no refusal text.
-	const polite = runCli({ CHROME_PATH: bogus, DSH_WASH_STRICT: null });
-	assert.equal(polite.code, 3, `off CI nothing changes — a skip, not a red, got ${polite.code}\n${polite.out}`);
-	assert.match(polite.out, /SKIPPED \(environment\)/);
-	assert.doesNotMatch(polite.out, /MISSING/, 'a skip is not dressed as a pipeline failure');
-	assert.doesNotMatch(polite.out, /STRICT MODE/);
-	assert.doesNotMatch(polite.out, new RegExp(OK));
+		// Same broken environment, no strict flag: exit 3, printed as a skip, no refusal text.
+		const polite = runCli({ CHROME_PATH: bogus, DSH_HOST_ROOT: host, DSH_WASH_STRICT: null });
+		assert.equal(polite.code, 3, `off CI nothing changes — a skip, not a red, got ${polite.code}\n${polite.out}`);
+		assert.match(polite.out, /SKIPPED \(environment\)/);
+		assert.doesNotMatch(polite.out, /MISSING/, 'a skip is not dressed as a pipeline failure');
+		assert.doesNotMatch(polite.out, /STRICT MODE/);
+		assert.doesNotMatch(polite.out, new RegExp(OK));
+	} finally {
+		fs.rmSync(host, { recursive: true, force: true });
+	}
 });
 
 test('Roadmap M: the CLI itself — strict + an empty host root = exit 4 naming the host install', () => {
@@ -295,7 +300,8 @@ test('Roadmap M: the CI job provisions both pieces, runs the gate strict, and gr
 // ── 6. the happy path, where this machine really can measure ─────────────────────
 const engine = probeBrowser();
 let ready = engine.ran;
-for (const build of [() => buildFixture(), () => buildDesktopFixture()]) {
+const targetHost = targetHostHasNoFade(DEFAULT_HOST_ROOT);
+for (const build of [() => targetHost ? null : buildFixture(), () => buildDesktopFixture()]) {
 	try { build(); } catch (e) { if (e.environment) ready = false; }
 }
 const READY_WHY = !engine.ran
@@ -304,13 +310,13 @@ const READY_WHY = !engine.ran
 
 test('Roadmap M: strict mode with a REAL browser and a REAL host install exits 0 and prints readings',
 	{ skip: ready ? false : READY_WHY }, () => {
-	const r = runCli({ DSH_WASH_STRICT: '1', CHROME_PATH: null, DSH_HOST_ROOT: null }, { timeout: 420000 });
+	const r = runCli({ DSH_WASH_STRICT: '1', DSH_HOST_ROOT: targetHost ? DEFAULT_HOST_ROOT : null }, { timeout: 420000 });
 	assert.equal(r.code, 0, `strict mode on a provisioned machine must be the green CI is after, got ${r.code}\n${r.out}`);
 	assert.match(r.out, new RegExp(OK));
 	assert.doesNotMatch(r.out, /SKIPPED \(environment\)/, 'a strict run that skipped is not this case (that is the case above)');
 	const rows = r.out.split('\n').filter((l) => l.startsWith('{'));
-	assert.ok(rows.length >= 13, `expected the three fixtures to publish their readings (13 rows), got ${rows.length}`);
-	for (const field of ['"corner"', '"surfaceBg"', '"probeBg"']) {
+	assert.ok(rows.length >= (targetHost ? 8 : 13), `expected the target/legacy fixture rows, got ${rows.length}`);
+	for (const field of targetHost ? ['"foot"', '"surfaceBg"'] : ['"corner"', '"surfaceBg"', '"probeBg"']) {
 		assert.ok(rows.some((l) => l.includes(field)), `no reading row carries ${field}`);
 	}
 });

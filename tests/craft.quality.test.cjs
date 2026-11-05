@@ -157,12 +157,9 @@ test('mutation: each way the sidebar foot plane could rot reddens side-foot-hash
 	for (const [label, pair] of [
 		['hash anchor back (the A1 defect itself)', [FOOT, 'const SIDEBAR_FOOT_SELECTOR = ".hHd-Xa_footArea";']],
 		['nested surface un-scoped (would reach the question card)', [ACTIONS, 'const SIDEBAR_FOOTER_ACTIONS_SELECTOR = "[class$=\\"_footerActions\\"]";']],
-		['a property nobody approved', ['"  margin-left: -4px;",', '"  margin-left: -4px;", "  transform: translateY(-9px);",']],
-		// The shape gate cannot see COUNT, and 10.10.0 learned that the hard way: a single
-		// rule is a legitimate shape, so only the "exactly two" claim reddens a third half
-		// creeping in. The plant closes the alignment rule and opens a legal one in its
-		// place, so NOTHING else about the sheet changes — the only new fact is the count.
-		['a third foot rule nobody decided', ['"  padding-left: 4px;",', '"  padding-left: 4px;", "}", SIDEBAR_FOOT_SELECTOR + " {", "  width: auto;",']]
+		['a property nobody approved', ['"  box-shadow: none;",', '"  box-shadow: none;", "  transform: translateY(-9px);",']],
+		['geometry override (host owns the footer seat)', ['"  box-shadow: none;",', '"  box-shadow: none;", "  margin-left: -4px;",']],
+		['a second foot rule nobody decided', ['"  box-shadow: none;",', '"  box-shadow: none;", "}", SIDEBAR_FOOT_SELECTOR + " {", "  background: transparent;",']]
 	]) {
 		const report = auditCraft(mutate(pair));
 		const c = checkNamed(report, 'side-foot-hash-free');

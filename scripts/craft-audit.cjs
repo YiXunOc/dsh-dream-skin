@@ -1068,8 +1068,8 @@ function auditCraft(source) {
 		// CANDIDATE SET: either spelling, so a hash-shaped sibling cannot hide.
 		const mentionsFoot = (sel) => sel.includes(FOOT) || /\.?[\w-]*_(footArea|settingsArea|footerActions)(?![\w-])/.test(sel);
 		const footRules = blocks.filter((b) => mentionsFoot(b.selector));
-		if (footRules.length !== 2) {
-			problems.push(`the sidebar foot plane is ${footRules.length} rule(s), expected exactly 2 (margin alignment + fill erase) — a third is a decision nobody took, a missing one is a dropped fix`);
+		if (footRules.length !== 1) {
+			problems.push(`the sidebar foot plane is ${footRules.length} rule(s), expected exactly 1 scoped paint reset — a geometry override would move the target host's grid footer`);
 		}
 		for (const b of footRules) {
 			const branches = b.selector.split(',');
@@ -1097,8 +1097,8 @@ function auditCraft(source) {
 				// list of property NAMES only stops the names somebody thought of: a
 				// `transform: translateY(-34px)` walked straight through. Anything new here
 				// has to be decided, not absorbed.
-				if (!/^(width|margin-right|margin-left|padding-right|padding-left|background|box-shadow|border)$/.test(d.prop)) {
-					problems.push(`foot-plane rule writes ${d.prop}: ${d.value.slice(0, 32)} — not on the approved whitelist (alignment + erase only)`);
+				if (!/^(background|box-shadow|border)$/.test(d.prop)) {
+					problems.push(`foot-plane rule writes ${d.prop}: ${d.value.slice(0, 32)} — only paint reset is approved; host owns footer geometry`);
 				}
 				// The historical regression: blurring an ancestor of the settings modal broke
 				// fixed positioning. These surfaces host it.
@@ -1109,7 +1109,7 @@ function auditCraft(source) {
 		}
 		push('side-foot-hash-free', problems.length === 0,
 			problems.length ? problems.join('; ')
-				: 'the sidebar foot plane is anchored on the class SUFFIX (shared by every host hash), scoped so it cannot reach another component\'s footer, and writes only alignment + erase');
+				: 'the sidebar foot plane has one hash-free, descendant-scoped paint reset and leaves host geometry untouched');
 	}
 
 	return { blocks, checks, css: extractCss(source), sheets };

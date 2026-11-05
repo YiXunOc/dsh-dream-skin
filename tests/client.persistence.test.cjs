@@ -98,12 +98,9 @@ function makeRequire({ storeMissing = false } = {}) {
 		if (s === 'react/jsx-runtime') return { jsx: () => 0, jsxs: () => 0 };
 		if (s === 'react') return REACT;
 		if (s === '@deepseek-ai/dsh-client-store') {
-			// storeMissing simulates a stable host (issue #43): the master-only
-			// seed is absent and the table-miss Error is what the loader throws.
 			if (storeMissing) throw new Error('client-modules: require("' + s + '") missed the module table');
 			return RT;
 		}
-		if (s === '@deepseek-ai/dsh-client-runtime/client') return RT;
 		throw new Error('unexpected require: ' + s);
 	};
 }
@@ -297,13 +294,14 @@ test('degrades gracefully when host channel is unavailable', async (t) => {
 	assert.ok(true, 'apply() did not throw with unavailable host channel');
 });
 
-test('stable-DSH fallback path (store seed missing) still boots and adopts host keys', async (t) => {
+test('target store seed missing degrades without adopting host keys', async () => {
 	const h = buildSandbox({ hostValue: { 'dsh-dream-skin:skin': 'midnight' } });
 	const e = h.factory(makeRequire({ storeMissing: true }));
+	assert.deepEqual(e.SKINS, []);
 	const ctx = makeApplyContext(h);
 	e.apply(ctx);
 	await new Promise((resolve) => setTimeout(resolve, 50));
-	assert.equal(h.getItem('dsh-dream-skin:skin'), 'midnight', 'host-adopted skin persisted via the fallback path');
+	assert.equal(h.getItem('dsh-dream-skin:skin'), null, 'degraded plugin does not claim to adopt host data');
 });
 
 test('post-release review: hung host probe releases the gate; a late write pushes ONLY user-written keys (no null erasure)', async (t) => {

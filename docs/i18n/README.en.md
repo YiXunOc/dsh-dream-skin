@@ -359,7 +359,7 @@ ui-layout's ThemePresenter.
 
 The client bundle is written directly in the `__ModuleLoader__` format (the same shape tsdown emits for the shipped
 `ui-*` packages), so **no build step** is required. `lib/client.js` may `require` only module-table entities: platform
-seeds (`react`, `react/jsx-runtime`, …) and registered client bundles (`@deepseek-ai/dsh-client-runtime/client`, …).
+seeds (`react`, `react/jsx-runtime`, …) and registered client bundles (`@deepseek-ai/dsh-client-store`, …).
 
 - **Add a built-in skin**: append an object (`id` + `colorScheme` + `tokens`) to the `SKINS` array in `lib/client.js`;
   it then appears in Settings automatically. Add a `skin.<id>` key to **all 8 locale dictionaries**

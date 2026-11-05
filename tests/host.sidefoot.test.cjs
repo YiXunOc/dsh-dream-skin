@@ -311,7 +311,9 @@ test('A1: reading the nesting out of host JSX works on the real shape and refuse
 // ---------------------------------------------------------------------------
 
 const ROOT = hostRoot();
-const SKIP = ROOT ? false : 'no DSH host install readable here (set DSH_HOST_ROOT) — the synthetic legs above still ran';
+const PARTIAL_ROOT = ROOT && fs.readdirSync(ROOT, { withFileTypes: true }).some((e) => e.isSymbolicLink());
+const SKIP = !ROOT ? 'no DSH host install readable here (set DSH_HOST_ROOT) — the synthetic legs above still ran'
+	: PARTIAL_ROOT ? 'DSH_HOST_ROOT is a read-only symlink subset for the target wash fixture, not the full host corpus — use the target compiled-CSS browser gate' : false;
 const asarCandidates = [
 	process.env.DSH_DESKTOP_ASAR,
 	path.join(process.env.LOCALAPPDATA || '', 'Programs', 'DeepSeek Harness', 'resources', 'app.asar')
