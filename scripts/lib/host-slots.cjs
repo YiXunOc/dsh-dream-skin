@@ -49,6 +49,14 @@ const HOST_SLOTS = {
 	}
 };
 
+const TARGET_HOST_SLOTS = {
+	'shell.bottom': {
+		...HOST_SLOTS['shell.bottom'],
+		disposition: 'skinned',
+		why: '0.2.2-rc.1 now ships dsh-experimental-inspector which registers shell.bottom. Its panel paints --dsw-alias-bg-base (already a skin token), and the layout bottom row paints that same token; the region follows the skin without another selector.'
+	}
+};
+
 /**
  * The gate. Pure — mirrors `checkGap`/`checkHashLiterals` so the suite can hand
  * it deliberately broken inputs and require a specific complaint.
@@ -120,4 +128,4 @@ function checkSlots({ slots, story, allow = HOST_SLOTS, kinds = SLOT_DISPOSITION
 	return { problems, findings, counts };
 }
 
-module.exports = { HOST_SLOTS, SLOT_DISPOSITIONS, checkSlots };
+module.exports = { HOST_SLOTS, TARGET_HOST_SLOTS, SLOT_DISPOSITIONS, checkSlots };

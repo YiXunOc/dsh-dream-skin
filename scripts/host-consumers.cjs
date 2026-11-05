@@ -48,7 +48,7 @@ const { themeEntryPath, THEME_PACKAGE } = require('./lib/host-colour-tokens.cjs'
 const { DISPOSITIONS } = require('./data/host-gap-dispositions.cjs');
 const { scanHashLiterals, indexCorpus, measureHashCorpus } = require('./lib/hash-literals.cjs');
 const { HOST_SLOTS } = require('./lib/host-slots.cjs');
-const { FADE_RULER, FADE_DISPOSITIONS, OUR_FADE_ANCHOR, measureFade, checkFade } = require('./lib/fade-owners.cjs');
+const { FADE_RULER, FADE_DISPOSITIONS, TARGET_FADE_DISPOSITIONS, OUR_FADE_ANCHOR, measureFade, checkFade } = require('./lib/fade-owners.cjs');
 
 /**
  * Host regions we watch but do not paint (issue #90).
@@ -78,7 +78,14 @@ function measureSlots(files, readFile) {
 	return entries;
 }
 
-const OUT = path.join(__dirname, 'data', 'host-token-census.json');
+const LEGACY_OUT = path.join(__dirname, 'data', 'host-token-census.json');
+const TARGET_OUT = path.join(__dirname, 'data', 'host-token-census-0.2.2-rc.1.json');
+const OUT = LEGACY_OUT;
+function censusPath(version) {
+	if (version === '0.2.0-rc.1') return LEGACY_OUT;
+	if (version === '0.2.2-rc.1') return TARGET_OUT;
+	throw new Error(`no reviewed host census for ${version || '(unknown version)'} — do not compare unrelated host generations`);
+}
 
 /** Candidate host roots, most specific first. */
 function hostRootCandidates() {
@@ -147,10 +154,39 @@ function listFiles(root, ext) {
 			if (entry.isDirectory()) {
 				if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
 				walk(full);
-			} else if (ext.some((e) => entry.name.endsWith(e))) out.push(full);
+			} else if (entry.isFile() && ext.some((e) => entry.name.endsWith(e))) out.push(full);
 		}
 	};
-	walk(root);
+	// Source checkouts link package roots into a scope. Scan only the package's
+	// published JS/CSS (manifest `files`), not its source/tests or nested vendor links.
+	// Regular npm installs use the same rule when a manifest provides a file list.
+	let entries = [];
+	try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { return out; }
+	// Third-party plugin scans pass a package root, not a scope directory.
+	if (fs.existsSync(path.join(root, 'package.json'))) { walk(root); return out; }
+	if (!entries.some((e) => e.isSymbolicLink())) { walk(root); return out; }
+	for (const entry of entries) {
+		if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+		const pkg = path.join(root, entry.name);
+		let manifest;
+		try { manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8')); } catch { continue; }
+		if (!fs.statSync(pkg).isDirectory()) continue;
+		if (!Array.isArray(manifest.files)) { walk(pkg); continue; }
+		const found = new Set();
+		for (const pattern of manifest.files) {
+			for (const rel of fs.globSync(pattern, { cwd: pkg, exclude: ['node_modules/**'] })) {
+				const full = path.join(pkg, rel);
+				let stat;
+				try { stat = fs.statSync(full); } catch { continue; }
+				if (stat.isDirectory()) {
+					const start = out.length;
+					walk(full);
+					for (const f of out.splice(start)) found.add(f);
+				} else if (stat.isFile() && ext.some((e) => rel.endsWith(e))) found.add(full);
+			}
+		}
+		out.push(...[...found].sort());
+	}
 	return out;
 }
 
@@ -204,9 +240,11 @@ function packageInventory(root, files) {
 	let entries = [];
 	try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch {}
 	for (const entry of entries) {
-		if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+		if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+		const pkg = path.join(root, entry.name);
 		try {
-			if (fs.statSync(path.join(root, entry.name, 'package.json')).isFile()) onDisk.push(entry.name);
+			if (!fs.statSync(pkg).isDirectory() || !fs.statSync(path.join(pkg, 'package.json')).isFile()) continue;
+			onDisk.push(entry.name);
 		} catch {}
 	}
 	const withCode = new Set(files.map((f) => packageOf(f, root)));
@@ -330,11 +368,13 @@ function build({ quiet = false } = {}) {
 			hostVersion = JSON.parse(fs.readFileSync(path.join(root, THEME_PACKAGE, 'package.json'), 'utf8')).version;
 		} catch {}
 	}
+	if (!dshVersion) dshVersion = hostVersion; // source-linked scope has no enclosing dsh package
 	const gap = measureGap({ hostRoot: root, readFile, files });
 	// Issue #105: who else addresses `_fade`. Measured over BOTH corpora — the host install
 	// and the third-party plugins sitting next to us in the same document.
 	const plugin = pluginCorpora(process.env.DSH_PLUGIN_ROOT || null);
-	const hostScope = path.basename(root).startsWith('@') ? path.basename(root) + '/' : '';
+	const hostName = JSON.parse(fs.readFileSync(path.join(root, THEME_PACKAGE, 'package.json'), 'utf8')).name;
+	const hostScope = hostName.slice(0, hostName.length - THEME_PACKAGE.length);
 	const fadePackageOf = (f) => (plugin.labelOf.has(f) ? plugin.labelOf.get(f) : hostScope + packageOf(f, root));
 	const fadeOwners = measureFade(files.concat(plugin.files), readFile, fadePackageOf);
 	const fadeCorpora = [{
@@ -441,7 +481,7 @@ function build({ quiet = false } = {}) {
 		console.log(`corpus: ${inventory.packagesWithCode.length}/${inventory.packagesOnDisk.length} packages carry code (issue #94)`);
 		console.log(`forward gap: ${gaps} host colour token(s) read by the host and shipped by no skin`);
 		console.log(`hash literals: ${literals.length} site(s) over ${Object.keys(hashTable).length} base(s), ${dead.length} with 0 host hits (${dead.join(', ') || '—'})`);
-		const fadeRows = fadeGate(out.fade, null);
+		const fadeRows = fadeGate(out.fade, null, out.host.dshVersion);
 		console.log(`fade owners: ${Object.keys(fadeOwners).length} package(s) address _fade, ${Object.values(fadeOwners).filter((r) => r.suffixAddressable).length} reachable by ${OUR_FADE_ANCHOR}; corpora read: ${fadeCorpora.map((c) => `${c.kind}=${c.exists ? c.packages : 'ABSENT'}`).join(', ')}`);
 		for (const line of fadeRows.notices) console.log(`fade: ${line}`);
 		const slots = out.slots.entries;
@@ -487,10 +527,13 @@ function censusDrift(fresh, frozen) {
  * `frozen` is the recorded census. Its owner rows are what let the gate tell "measured, but
  * not installed on THIS machine" (a notice) from "never measured at all" (a red).
  */
-function fadeGate(fade, frozen) {
+function fadeGate(fade, frozen, version = '0.2.0-rc.1') {
+	const dispositions = version === '0.2.2-rc.1' ? TARGET_FADE_DISPOSITIONS
+		: version === '0.2.0-rc.1' ? FADE_DISPOSITIONS : null;
+	if (!dispositions) throw new Error(`no fade disposition for host ${version}`);
 	return checkFade({
 		owners: (fade && fade.owners) || {},
-		dispo: FADE_DISPOSITIONS,
+		dispo: dispositions,
 		corpora: (fade && fade.corpora) || [],
 		known: Object.keys((frozen && frozen.owners) || {})
 	});
@@ -519,16 +562,17 @@ function corpusShortfall(fresh, frozen) {
 function main() {
 	const check = process.argv.includes('--check');
 	const fresh = build({ quiet: check });
+	const target = censusPath(fresh.host.dshVersion);
 	if (!check) {
-		fs.mkdirSync(path.dirname(OUT), { recursive: true });
-		fs.writeFileSync(OUT, JSON.stringify(fresh, null, 2) + '\n', 'utf8');
-		console.log(`wrote ${path.relative(process.cwd(), OUT)}`);
+		fs.mkdirSync(path.dirname(target), { recursive: true });
+		fs.writeFileSync(target, JSON.stringify(fresh, null, 2) + '\n', 'utf8');
+		console.log(`wrote ${path.relative(process.cwd(), target)}`);
 		return;
 	}
-	const frozen = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+	const frozen = JSON.parse(fs.readFileSync(target, 'utf8'));
 	// Issue #105 first: coexistence is reported by name, before the opaque byte compare,
 	// so "a new plugin started painting the same face" never arrives as "census drift".
-	const gate = fadeGate(fresh.fade, frozen.fade);
+	const gate = fadeGate(fresh.fade, frozen.fade, fresh.host.dshVersion);
 	for (const line of gate.notices) console.log(`fade: ${line}`);
 	if (gate.problems.length > 0) {
 		for (const line of gate.problems) console.error(`fade: ${line}`);
@@ -554,4 +598,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { build, findHostRoot, censusTokens, listFiles, packageInventory, censusDrift, corpusShortfall, pluginCorpora, fadeGate, OUT };
+module.exports = { build, findHostRoot, censusPath, censusTokens, listFiles, packageInventory, censusDrift, corpusShortfall, pluginCorpora, fadeGate, OUT };

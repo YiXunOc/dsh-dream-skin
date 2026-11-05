@@ -24,8 +24,8 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { HOST_SLOTS, SLOT_DISPOSITIONS, checkSlots } = require("../scripts/lib/host-slots.cjs");
-const { findHostRoot, listFiles } = require("../scripts/host-consumers.cjs");
+const { HOST_SLOTS, TARGET_HOST_SLOTS, SLOT_DISPOSITIONS, checkSlots } = require("../scripts/lib/host-slots.cjs");
+const { findHostRoot, listFiles, censusPath } = require("../scripts/host-consumers.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const CENSUS = path.join(ROOT, "scripts", "data", "host-token-census.json");
@@ -111,11 +111,29 @@ test("#90: with the host installed, the watched-region counts still match the fr
 		}
 		fresh[name] = { registrants, anchorFiles };
 	}
-	const frozen = census().slots.entries;
+	const version = JSON.parse(fs.readFileSync(path.join(root, "dsh-client-ui-theme", "package.json"), "utf8")).version;
+	const frozen = JSON.parse(fs.readFileSync(censusPath(version), "utf8")).slots.entries;
 	for (const [name, row] of Object.entries(fresh)) {
 		assert.equal(row.registrants, frozen[name].registrants, `${name}: registrant count moved — re-run \`npm run host:census\` and re-take the decision`);
 		assert.equal(row.anchorFiles, frozen[name].anchorFiles, `${name}: anchor presence moved — re-run \`npm run host:census\``);
 	}
+});
+
+test('target shell.bottom registration uses the skin canvas token, while the older claim stays unmounted', () => {
+	const target = JSON.parse(fs.readFileSync(censusPath('0.2.2-rc.1'), 'utf8'));
+	assert.equal(target.slots.entries['shell.bottom'].registrants, 3);
+	assert.equal(HOST_SLOTS['shell.bottom'].disposition, 'unmounted');
+	assert.equal(TARGET_HOST_SLOTS['shell.bottom'].disposition, 'skinned');
+	assert.deepEqual(checkSlots({ slots: target.slots, story: { files: target.host.filesScanned }, allow: TARGET_HOST_SLOTS, hostVersion: target.host.dshVersion }).problems, []);
+	const canvas = '--dsw-alias-bg-base';
+	assert.ok(target.tokens[canvas].consumers > 0);
+	const root = process.env.DSH_HOST_ROOT;
+	if (!root) return;
+	const inspector = fs.readFileSync(path.join(root, 'dsh-experimental-inspector', 'lib', 'client.page.js'), 'utf8');
+	const layout = fs.readFileSync(path.join(root, 'dsh-client-ui-layout', 'lib', 'client.js'), 'utf8');
+	assert.match(inspector, /ctx\.slots\.register\(\{\s*name: "shell\.bottom"/);
+	assert.match(inspector, /_panel\{[^}]*background:var\(--dsw-alias-bg-base\)/);
+	assert.match(layout, /_bottomRow\{[^}]*background:var\(--dsw-alias-bg-base\)/);
 });
 
 // ── mutations: issue #90 asked for a gate that can fail ───────────────────

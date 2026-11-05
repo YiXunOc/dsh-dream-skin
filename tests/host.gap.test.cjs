@@ -26,7 +26,7 @@ const path = require("node:path");
 
 const { checkGap, measureGap, shippedTokens } = require("../scripts/lib/host-gap.cjs");
 const { DISPOSITIONS, DISPOSITION_KINDS } = require("../scripts/data/host-gap-dispositions.cjs");
-const { findHostRoot, listFiles, censusDrift } = require("../scripts/host-consumers.cjs");
+const { findHostRoot, listFiles, censusPath, censusDrift } = require("../scripts/host-consumers.cjs");
 const { buildAll } = require("../scripts/skin-system.cjs");
 
 const ROOT = path.join(__dirname, "..");
@@ -130,7 +130,8 @@ test("#88: with the host installed, the frozen census still matches it", (t) => 
 		hostRoot: root,
 		files: listFiles(root, [".css", ".js", ".mjs", ".cjs"])
 	});
-	const frozen = census();
+	const version = JSON.parse(fs.readFileSync(path.join(root, "dsh-client-ui-theme", "package.json"), "utf8")).version;
+	const frozen = JSON.parse(fs.readFileSync(censusPath(version), "utf8"));
 	const measured = Object.keys(fresh.entries).sort();
 	const recorded = Object.keys(frozen.gap.entries).sort();
 	assert.deepEqual(

@@ -185,6 +185,13 @@ const FADE_DISPOSITIONS = {
 	"@deepseek-ai/dsh-client-ui-chat": { kind: "no-impact", since: "10.9.0", note: "`<hash>_fadeTop` / `<hash>_fadeBottom` scroll masks — selector-shaped, but the tokens do not END in `_fade`, so [class$=\"_fade\"] cannot address them" },
 	"@linxin666/dsh-client-ui-skin-center": { kind: "coexistent", since: "10.9.0", note: "writes [data-slot=\"sidebar.workspaces\"] [class*=\"_fade\"] { background: none !important } — the same goal as #97 with a broader operator, higher specificity and !important; who-covers-whom is measured by the wash:check coexistence stage, not argued" }
 };
+const TARGET_FADE_DISPOSITIONS = {
+	"@deepseek-ai/dsh-client-ui-chat": FADE_DISPOSITIONS["@deepseek-ai/dsh-client-ui-chat"],
+	"@deepseek-ai/dsh-client-ui-settings-general": {
+		kind: "no-impact", since: "0.2.2-rc.1",
+		note: "the settings dialog's `_faded` text class does not end at `_fade`; the host's former workspace foot fade is no longer in the shipped workspace bundle"
+	}
+};
 
 /**
  * The gate. Pure over (measured owners, dispositions, which corpora were actually read),
@@ -269,4 +276,4 @@ function checkFade({ owners, dispo, corpora, known }) {
 	};
 }
 
-module.exports = { FADE_RULER, OUR_FADE_ANCHOR, FADE_DISPOSITIONS, measureFade, classifyOccurrence, checkFade };
+module.exports = { FADE_RULER, OUR_FADE_ANCHOR, FADE_DISPOSITIONS, TARGET_FADE_DISPOSITIONS, measureFade, classifyOccurrence, checkFade };

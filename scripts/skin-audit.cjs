@@ -274,6 +274,10 @@ const UNCONSUMED_HOST_SLOTS = {
  * says so instead of silently keeping a redundant excuse.
  */
 const FORWARD_HOST_SLOTS = {
+  '--dsw-alias-interactive-bg-hover-accent': {
+    since: '0.2.2-rc.1',
+    reason: 'the 0.2.2-rc.1 document-preview line marker consumes it; shipped ahead of this old frozen census so older hosts keep their original behavior'
+  },
   '--dsw-alias-menu-group-header-fill': {
     since: '0.2.0-rc.2',
     reason:

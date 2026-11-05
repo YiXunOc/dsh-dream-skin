@@ -35,7 +35,7 @@ const {
 	DEAD_HASHES,
 	DEAD_HASH_KINDS
 } = require("../scripts/lib/hash-literals.cjs");
-const { findHostRoot, listFiles, censusDrift, corpusShortfall } = require("../scripts/host-consumers.cjs");
+const { findHostRoot, listFiles, censusPath, censusDrift, corpusShortfall } = require("../scripts/host-consumers.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const CENSUS_PATH = path.join(ROOT, "scripts", "data", "host-token-census.json");
@@ -165,9 +165,11 @@ test("#92: with the host installed, the frozen hash table still matches it", (t)
 		t.skip(`host not installed — the hash table was NOT re-measured here (${e.message.split("\n")[0]})`);
 		return;
 	}
+	const version = JSON.parse(fs.readFileSync(path.join(root, "dsh-client-ui-theme", "package.json"), "utf8")).version;
+	const installed = JSON.parse(fs.readFileSync(censusPath(version), "utf8"));
 	const files = listFiles(root, [".css", ".js", ".mjs", ".cjs"]);
-	const fresh = measureHashCorpus({ index: indexCorpus(files, readReal, root), bases: new Set(Object.keys(census().hashes.bases)) });
-	assert.deepEqual(fresh, census().hashes.bases, "the installed host's hash hits differ from the frozen table — re-run `npm run host:census`");
+	const fresh = measureHashCorpus({ index: indexCorpus(files, readReal, root), bases: new Set(Object.keys(installed.hashes.bases)) });
+	assert.deepEqual(fresh, installed.hashes.bases, "the installed host's hash hits differ from its version-specific frozen table — re-run `npm run host:census`");
 });
 
 test("#94: a shrunken corpus is named, not silently narrower", (t) => {
@@ -181,10 +183,11 @@ test("#94: a shrunken corpus is named, not silently narrower", (t) => {
 	// Control: the real tree does not shrink.
 	assert.equal(corpusShortfall(census(), census()).shrank, false, "a census compared against itself must not look shrunken");
 	const fresh = require("../scripts/host-consumers.cjs").build({ quiet: true });
-	const shortfall = corpusShortfall(fresh, census());
+	const frozen = JSON.parse(fs.readFileSync(censusPath(fresh.host.dshVersion), "utf8"));
+	const shortfall = corpusShortfall(fresh, frozen);
 	assert.equal(shortfall.shrank, false, `the installed host lost packages the census knew: ${shortfall.missing.join(", ")}`);
 	assert.equal(shortfall.gained.length, 0, `the installed host gained packages the census does not know: ${shortfall.gained.join(", ")} — re-run "npm run host:census"`);
-	assert.equal(censusDrift(fresh, census()), false, "the frozen census must match the installed host");
+	assert.equal(censusDrift(fresh, frozen), false, "the version-specific frozen census must match the installed host");
 });
 
 // ── mutations: issue #92 asked for each of these by name ──────────────────

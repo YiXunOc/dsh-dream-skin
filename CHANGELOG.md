@@ -2,18 +2,18 @@
 
 记录 `dsh-dream-skin` 的可观变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。从 `8.28.0` 起，版本号启用**日期式规则**：`M.D.X`（月.日.当日第几个版本），例如 8 月 28 日首个版本 `8.28.0`，当日再发 `8.28.1`，次日则为 `8.29.0`，以取代旧的 `0.4.x` 语义化版本（日期按维护者本地时区 UTC+8 计）。
 
-## [11.2.1] - local integration candidate (unpublished)
+## [11.2.2] - local integration candidate (unpublished)
 
 229 项质量门（217 调色 + 12 工艺）。
-质量审计 229/229（217 调色 + 12 工艺）；728 条回归门是声明数量，执行结果见证据，不代表全绿。
+质量审计 229/229（217 调色 + 12 工艺）；734 条回归门是声明数量，执行结果见证据，不代表全绿。
 
 ### 一、隔离语义同步
 
-Cached author `upstream/main`
+基于缓存作者提交 2c0bae4 与隔离的 11.2.1 候选。0.2.2-rc.1 宿主源码通过包发布清单扫描、独立版本冻结普查；原 0.2.0-rc.1 普查保留。六枚旧宿主活哈希在目标已无命中，旧宿主选择器仍为兼容分支；新增文档预览高亮 hover-accent token 并补皮肤值。目标宿主 shell.bottom 已有 inspector 注册，沿用 skin canvas token；旧版 unmounted 结论不改。
 
 ### 二、验证边界
 
-目标宿主与浏览器门禁按独立证据登记。 2c0bae4 integrated with local dev-portable 25da563 and its preserved dirty state. Host Connection authentication is required for persistence and wallpaper folder routes; local 0.2.2-rc.1 candidate only, not a claim about other hosts or Windows Portable. Test results are recorded separately in the candidate evidence.
+目标 rc.1 严格 wash 使用真实 Chrome CSS 引擎；它不等于已登录的 Profile 活页交互。此候选仅限 Linux 源码宿主，不主张 Windows Portable 或在线最新。逐门禁结果以独立证据为准。
 
 ## [11.2.0] - 2026-11-02
 

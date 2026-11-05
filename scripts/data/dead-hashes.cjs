@@ -53,6 +53,15 @@ const DEAD_HASHES = {
 	}
 };
 
+const TARGET_RETIRED_HASHES = {
+	'7yHdaG': 'queue dock panel — the target publishes data-queue-dock and the shipped rule also carries its direct child panel selector',
+	LVzXQa: 'dated PlanReviewPanel quotation; the target has no matching base, and the shipped plan rule uses data-plan-review-key',
+	Mbwy4a: 'older question-card selector; the target publishes data-question-key and the shipped rule also carries the question card attribute selector',
+	'hHd-Xa': 'older sidebar footer quotation; the shipped sidebar footer rule uses stable DOM anchors on the target',
+	lXshSW: 'older todo-panel root; the target publishes data-testid=todo-panel and the shipped rule also carries that anchor',
+	uV2eYG: 'older composer card and root; the target publishes data-composer-input and the plugin stamps a card marker as an alternate anchor'
+};
+
 /**
  * HASHES THAT LIVE ON ONE CHANNEL AND NOT THE OTHER (Roadmap A1, 10.12.1).
  *
@@ -174,4 +183,4 @@ const CHANNEL_DIVERGENT_GROUPS = {
 	}
 };
 
-module.exports = { DEAD_HASHES, DEAD_HASH_KINDS, CHANNEL_DIVERGENT_GROUPS, CHANNEL_DIVERGENT_KINDS };
+module.exports = { DEAD_HASHES, TARGET_RETIRED_HASHES, DEAD_HASH_KINDS, CHANNEL_DIVERGENT_GROUPS, CHANNEL_DIVERGENT_KINDS };

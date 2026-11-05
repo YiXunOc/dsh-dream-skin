@@ -47,6 +47,11 @@ const DISPOSITIONS = {
 		disposition: 'cover',
 		reason: 'the host default is the literal `transparent`, so with no skin value keyboard focus has NO visible indicator anywhere (WCAG 2.4.7) — the only accessibility defect in this set'
 	},
+	'--dsw-alias-interactive-bg-hover-accent': {
+		disposition: 'cover',
+		since: '0.2.2-rc.1',
+		reason: 'the 0.2.2-rc.1 document-preview line marker reads this accent hover; the skin supplies its own accent hue rather than inheriting a host neutral literal'
+	},
 	'--dsw-alias-interactive-bg-hover-danger': {
 		disposition: 'cover',
 		reason: '8 packages paint destructive hovers with it; the host value is a fixed foreign red'

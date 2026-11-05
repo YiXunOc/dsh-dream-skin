@@ -583,6 +583,8 @@ function buildSkin(spec) {
     "--dsw-alias-border-l2-darkmode-thin": s === "dark" ? whiteA(0.078) : inkA(0.118),
     // ── interaction ─────────────────────────────────────────────────────
     "--dsw-alias-interactive-bg-hover": accentRgba(s === "dark" ? 0.15 : 0.10),
+    // 0.2.2-rc.1 document-preview line mark reads this accent-specific hover.
+    "--dsw-alias-interactive-bg-hover-accent": accentRgba(s === "dark" ? 0.15 : 0.10),
     "--dsw-alias-interactive-bg-active": accentRgba(s === "dark" ? 0.24 : 0.17),
     // Destructive hover. The host's default is a fixed red at ~5% / ~15%
     // alpha; ours is the skin's OWN error colour, so a "delete" hover belongs
