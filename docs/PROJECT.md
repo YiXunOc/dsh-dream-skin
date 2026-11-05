@@ -38,7 +38,7 @@ GitHub 上 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-S
 - **主题包格式 + 导入 / 导出 / 分享链接**（JSON + manifest + 校验）。
 - **每用户强调色 Accent**（`overrideTokens` 叠加层）+ 随机 / 恢复。
 - **壁纸 2.0**：URL / 渐变 / 每皮肤建议 / 自动弱化。
-- **本地主题包库**（导入的自定义包）、一键应用 / 收藏 /「换一个试试」。
+- **本地主题包库**（导入的自定义包）、一键应用 / 收藏 /「随机换一个」。
 - 冒烟测试 `npm test`、示例主题包、`docs/themes-spec.md`。
 
 > Codex-Dream-Skin 的「桌面托盘 / 主题库在线一键换肤 / 一键恢复」依赖桌面端 CDP 与原生托盘，DSH 是浏览器
@@ -51,7 +51,7 @@ GitHub 上 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-S
 - 叠加层：`ctx.theme.overrideTokens(source, { '--token': { light, dark } })`，override 层要求**`{ light, dark }` 成对**
   字符串（与注册主题的标量 token 不同）。正式动态插件运行器会把同一 package 的 source 归一成一个来源，
   所以 accent、壁纸着色与弹窗透明度必须先在插件内合并，再提交为单个 appearance 覆盖层。
-- 设置插槽：注册独立分节 `ctx.slots.inject('settings.section', ...)`（「Theme / 外观」），5 个功能行挂
+- 设置插槽：注册独立分节 `ctx.slots.inject('settings.section', ...)`（「个性化皮肤」），7 个功能行挂
   `settings.dreamSkin.item` 插槽下。
 - 持久化边界：浏览器第三方只能用 `localStorage`（DSH `WEB_SETTINGS_NAMESPACES` 是硬编码白名单，第三方 namespace
   即使注册也答 `settings-not-exposed`）。

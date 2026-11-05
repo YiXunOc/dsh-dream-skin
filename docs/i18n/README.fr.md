@@ -42,7 +42,7 @@ Les deux voies sont superposables et indépendantes : un preset décide du « ma
 
 ## 📸 Captures d'écran
 
-> De vraies captures d'écran, pas des maquettes. À gauche : DSH après application d'un skin ; à droite : la section dédiée **Thème / Apparence** dans les Paramètres.
+> De vraies captures d'écran, pas des maquettes. À gauche : DSH après application d'un skin ; à droite : la section dédiée **个性化皮肤** dans les Paramètres.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/preview.png" alt="DSH skin preview" width="46%"/>
@@ -54,7 +54,7 @@ Les deux voies sont superposables et indépendantes : un preset décide du « ma
 
 ## 🎨 Voie n°1 : 8 skins prédéfinis (série Mirage)
 
-> **Voie n°1 · élégant clé en main.** Basculez en un clic sous **Paramètres → Thème / Apparence**. Les 8 aperçus ci-dessous sont générés à partir des
+> **Voie n°1 · élégant clé en main.** Basculez en un clic sous **Paramètres → 个性化皮肤**. Les 8 aperçus ci-dessous sont générés à partir des
 > **vrais tokens + du fond diffused-glow dédié** de chaque skin — ce que vous voyez est ce que vous obtenez. Cliquez pour zoomer et admirer le détail du matériau.
 
 <table>
@@ -83,7 +83,7 @@ Les deux voies sont superposables et indépendantes : un preset décide du « ma
 
 | Capacité | Ce que vous pouvez faire |
 |------|------|
-| 🖼️ **Wallpaper 2.0** | Image locale / **URL d'image** / **presets de gradient** ; plus **opacité / flou** ; chaque skin **suggère** même un gradient et peut **s'assombrir automatiquement** (moins de distractions en mode concentration) |
+| 🖼️ **Wallpaper 2.0** | Image locale / **URL d'image** / **presets de gradient** ; plus **opacité / flou** ; chaque skin **suggère** même un gradient et peut **s'assombrir automatiquement** (plafonne l'opacité du fond à 45 %) |
 | 🌈 **Accent par utilisateur** | Empilez un accent de marque personnalisé par-dessus le skin actif (couche `overrideTokens`, le skin reste intact) : **12 nuanciers prédéfinis en un clic**, sélecteur de couleur, aléatoire, et une option d'effacement / restauration |
 | 📦 **Import / export / partage de packs de thèmes** | Un `*.dsh-theme.json` = manifest + tokens complets. Importez un fichier, appliquez-le en un clic, ou copiez un **lien de partage** (encodé dans le hash de l'URL) |
 | 🪟 **Opacité des popups** | Un curseur qui contrôle la transparence du fond des menus déroulants / overlays / boîtes de dialogue, persisté ; toutes les surfaces peintes avec le jeton de fond flottant (Réglages, gestionnaire d’extensions, infobulles de trajectoire, cartes flottantes) partagent un seuil de lisibilité à 92 % d’opacité —la surface surélevée du thème elle-même—, tandis que les voies menu et voile restent en pleine amplitude |
@@ -149,17 +149,36 @@ dsh plugin --profile web add dsh-dream-skin && dsh web
 
 | Capacité | Description |
 |------------|-------------|
-| 🎨 **8 presets inclus (Mirage)** | Changez instantanément sous **Paramètres → Thème / Apparence**, clair & sombre |
+| 🎨 **8 presets inclus (Mirage)** | Changez instantanément sous **Paramètres → 个性化皮肤**, clair & sombre |
 | 🖼️ **Wallpaper personnalisé** | Choisissez une image locale (compressée automatiquement ≤2 Mo), réglez **opacité / flou** |
 | 🧊 **Matériaux de verre (Dépoli / Liquide)** | Un clic change le caractère du verre ; les curseurs de transparence se lisent **droite = plus transparent** ; UN réglage de flou pilote le fond et toutes les surfaces de verre |
 | 🖼️ **Apparence prête à l'installation** | La première installation arrive déjà habillée : thème Nebula + fond intégré + valeurs ajustées — redémarrez et c'est prêt |
 | 🌤️ **Photo du jour Bing (pré-remplie)** | Le fond avancé est pré-rempli avec l'API photo du jour de Bing : cliquez « Appliquer » et c'est actif ; toute URL d'image + rafraîchissement automatique fonctionne aussi |
-| 🔁 **Rotation des fonds d'écran** | Avec le fond « URL d'image », collez jusqu'à 20 liens d'image http/https (un par ligne) et faites-les défiler dans l'ordre ou au hasard toutes les 5 minutes à 7 jours, ou appuyez sur « Fond suivant maintenant ». Un lien cassé n'écarte que lui-même ; rien ne tourne fenêtre masquée (rattrapage au retour) ; désactivée par défaut (ticket #61) |
+| 🔁 **Rotation des fonds d'écran** | Avec le fond « URL d'image », choisissez une source : une **liste de liens** (jusqu'à 20 liens d'image http/https, un par ligne) ou un **dossier local** (indiquez son chemin ; lit les jpg / png / webp / gif / avif / bmp de ce dossier et de jusqu'à trois niveaux de vrais sous-dossiers, sans HEIC, SVG, dossiers masqués ni liens symboliques ; pour un dossier, « dans l'ordre » devient « par nom de dossier » ; les photos ajoutées ensuite rejoignent la rotation), puis faites défiler dans l'ordre ou au hasard toutes les 5 minutes à 7 jours, ou appuyez sur « Fond suivant maintenant ». Le dossier est lu par la partie hôte du plugin, qui n'atteint que les images du dossier choisi. Un lien cassé ou une image illisible n'écarte que lui-même ; rien ne tourne fenêtre masquée (rattrapage au retour) ; désactivée par défaut (ticket #61) |
 | 🔤 **Surfaces internes opaques** | Cartes, champs de saisie, bulles de message restent lisibles — jamais délavés |
 | ↩️ **Restauration par défaut** | Revenir à l'apparence native de DSH (suivre le système) en un clic |
 | 💾 **Persistance à trois niveaux** | Skin & wallpaper dans `localStorage` **et un fichier côté hôte** — survivent au rechargement et au nouveau port que DSH Desktop reçoit à chaque lancement |
 
 ---
+
+## 🔬 Budget du compositeur (issue #110)
+
+Le flou n'est pas qu'une impression de « plus lourd » : **chaque panneau dépoli est une composition hors écran**, et une seconde fenêtre la double. Donc ici, il y a des chiffres :
+
+```sh
+npm run compositor:audit        # par site : ligne / rayon de flou / sélecteur
+```
+
+(à lancer dans le dépôt — le paquet npm ne contient que le runtime, pas scripts/)
+
+Mesuré dans la moitié navigateur livrée : **6 panneaux `backdrop-filter`** (carte de question de l'hôte 24px, dock tâches/file 20px ; notre modale 14px, zone de saisie 14px, le menu de commandes `/` 14px, verre liquide 34px ; l'audit compte aussi deux gardes `none` basse consommation, 8 déclarations au total), **40 occurrences de radial-gradient**, **2 boucles `requestAnimationFrame`**, plus **un `filter: blur()` plein écran sur le fond** (avec un halo *bleed* plus épais en mode « remplissage flou ») — ce dernier est le poste le plus coûteux, écrit en style inline depuis JS et non dans la feuille de styles, donc un audit qui ne lit que le CSS le manque (la première version du nôtre a fait exactement ça). `tests/compositor_budget.test.cjs` tient ces chiffres : un panneau de plus ou un rayon plus large impose de modifier le tableau de budget avec une raison dans le diff.
+
+**Ce que cela prouve** : combien de panneaux cette version *déclare*, leur épaisseur, et que l'interrupteur basse consommation les couvre réellement (pseudo-éléments et couche de fond compris).
+**Ce que cela ne prouve pas** : combien votre machine en compose à l'instant — cela dépend du nombre de fenêtres, des écrans externes, du pilote et des surfaces montées.
+
+**Si ça rame, activez d'abord la basse consommation** (Réglages → Verre) : elle retire **tous** les `backdrop-filter` (pseudo-éléments compris) et le flou du fond. C'est le seul levier du plugin pour « deux fenêtres ouvertes et ça saccade ».
+
+**Un rapport de performance utile contient** : ① le ressenti basse consommation activée / désactivée ; ② la section Compositing de `chrome://gpu` ; ③ le nombre de fenêtres et d'écrans. Il n'y a pas de Mac M4 sur le bureau du mainteneur — la moitié statique, nous la mesurons ; la moitié à l'exécution a besoin de vos chiffres.
 
 ## 🧩 Quel type de plugin est-ce
 
@@ -178,7 +197,7 @@ officiels** :
 
 - **Commande d'installation = celle officielle** : `dsh plugin --profile web add dsh-dream-skin`
 - **Utilise les points d'extension officiels** : `ctx.theme` (enregistrer des thèmes), `ctx.theme.overrideTokens` (couches de surcharge),
-  `ctx.slots` (monter l'UI dans une section dédiée **Paramètres → Thème / Apparence**).
+  `ctx.slots` (monter l'UI dans une section dédiée **Paramètres → 个性化皮肤**).
 - **Le contrat du manifest correspond aux packages officiels** : `dsh.bundle` + `dsh.client` + `exports["./client"]`.
 
 En d'autres termes : vous n'installez pas un script marginal — c'est un plugin de skin standard au sein du système de plugins
@@ -193,7 +212,7 @@ officiel de DSH.
 dsh plugin --profile web add dsh-dream-skin
 # 2. restart
 dsh web
-# 3. open Settings → Theme / Appearance → pick a skin → done.
+# 3. open Settings → 个性化皮肤 → pick a skin → done.
 ```
 
 > Installe le package npm publié — aucun clonage. Si `dsh plugin add` signale une erreur de workspace, ajoutez `-w`.
@@ -251,7 +270,7 @@ dsh web
 dsh --profile web --dump-config | grep -A2 dream-skin   # a dream-skin loader entry should appear
 ```
 
-Ouvrez **Paramètres → Thème / Apparence** pour voir les lignes **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, et **Theme Packs**.
+Ouvrez **Paramètres → 个性化皮肤** pour voir les lignes **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, et **Theme Packs**.
 
 > Le flag `-w` (workspace) est nécessaire sur un `add` simple car chaque profil embarque un `pnpm-workspace.yaml` ; pnpm traite
 > le répertoire du profil comme une racine de workspace, donc un add simple échoue avec `ERR_PNPM_ADDING_TO_ROOT`. Si votre profil déjà
@@ -335,7 +354,7 @@ tiers d'enregistrer des thèmes qui surchargent la couche d'alias (`--dsw-alias-
   3. rend le wallpaper comme un arrière-plan fixe en `z-index:-1` et empile `ctx.theme.overrideTokens(...)` pour rendre le
      canevas principal (`--dsw-alias-bg-base`) et la barre latérale (`--dsw-specific-sidebar-fill`) translucides ;
   4. écoute `theme/change` et réajuste la teinte du wallpaper lors du changement de skin / de schéma ;
-  5. enregistre une section dédiée **Paramètres → Thème / Apparence** (`settings.section`) et monte les cinq lignes de
+  5. enregistre une section dédiée **Paramètres → 个性化皮肤** (`settings.section`) et monte les sept lignes de
      fonctionnalités sous le slot `settings.dreamSkin.item`.
 
 Chaque skin porte son `colorScheme` (`light`/`dark`) ; ce plugin l'appose sur son propre élément racine `<html>`

@@ -42,7 +42,7 @@ Overlay-Ebene (`overrideTokens`), per Klick ein-/ausschaltbar und mit einem Klic
 
 ## 📸 Screenshots
 
-> Echte Screenshots, keine Mockups. Links: DSH nach dem Anwenden eines Skins; rechts: der eigene Bereich **Theme / Appearance** in den Einstellungen.
+> Echte Screenshots, keine Mockups. Links: DSH nach dem Anwenden eines Skins; rechts: der eigene Bereich **个性化皮肤** in den Einstellungen.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/preview.png" alt="DSH skin preview" width="46%"/>
@@ -83,7 +83,7 @@ Overlay-Ebene (`overrideTokens`), per Klick ein-/ausschaltbar und mit einem Klic
 
 | Fähigkeit | Was du tun kannst |
 |------|------|
-| 🖼️ **Wallpaper 2.0** | Lokales Bild / **Bild-URL** / **Gradient-Presets**; dazu **Deckkraft / Unschärfe**; jeder Skin **schlägt** sogar einen Gradient vor und kann **automatisch abdunkeln** (weniger Ablenkung beim Fokussieren) |
+| 🖼️ **Wallpaper 2.0** | Lokales Bild / **Bild-URL** / **Gradient-Presets**; dazu **Deckkraft / Unschärfe**; jeder Skin **schlägt** sogar einen Gradient vor und kann **automatisch abdunkeln** (begrenzt die Bilddeckkraft auf 45 %) |
 | 🌈 **Accent pro Nutzer** | Lege eine eigene Marken-Akzentfarbe über den aktiven Skin (`overrideTokens`-Ebene, der Skin bleibt unangetastet): **12 Preset-Farbfelder per Klick**, Farbwähler, Zufallsfunktion und eine Option zum Entfernen/Wiederherstellen |
 | 📦 **Theme-Pack importieren / exportieren / teilen** | Eine `*.dsh-theme.json` = Manifest + vollständige Tokens. Datei importieren, per Klick anwenden oder einen **Freigabelink** kopieren (im URL-Hash kodiert) |
 | 🪟 **Popup-Deckkraft** | Ein Regler für die Transparenz von Dropdowns / Overlays / Dialog-Hintergrundfüllung, dauerhaft gespeichert; alle Flächen mit dem Popup-Grund-Token (Einstellungen, Plugin-Verwaltung, Trajektorien-Tooltips, schwebende Karten) teilen eine Lesbarkeitsuntergrenze von 92 % undurchsichtig – die erhöhte Fläche des Themas selbst –, Menü- und Abdunklungs-Layer bleiben im vollen Bereich |
@@ -144,17 +144,36 @@ dsh plugin --profile web add dsh-dream-skin && dsh web
 
 | Fähigkeit | Beschreibung |
 |------------|-------------|
-| 🎨 **8 enthaltene Presets (Mirage)** | Sofort umschalten unter **Settings → Theme / Appearance**, hell & dunkel |
+| 🎨 **8 enthaltene Presets (Mirage)** | Sofort umschalten unter **Settings → 个性化皮肤**, hell & dunkel |
 | 🖼️ **Benutzerdefiniertes Wallpaper** | Wähle ein lokales Bild (automatisch komprimiert ≤2MB), stelle **Deckkraft / Unschärfe** ein |
 | 🧊 **Glas-Materialien (Milchglas / Flüssig)** | Ein Klick wechselt den Glas-Charakter; Transparenz-Regler: **rechts = durchsichtiger**; EIN Unschärferegler steuert Hintergrund und alle Glasflächen |
 | 🖼️ **Fertiger Look ab Installation** | Die Erstinstallation kommt komplett gestylt: Nebula-Skin + mitgeliefertes Hintergrundbild + abgestimmte Werte — neustarten und losgehen |
 | 🌤️ **Bing-Tagesbild (voreingestellt)** | Der erweiterte Hintergrund enthält die Bing-Tagesbild-API bereits vorausgefüllt — „Übernehmen" genügt; jede beliebige Bild-URL mit Auto-Update funktioniert ebenfalls |
-| 🔁 **Wallpaper-Rotation** | Mit dem Bild-URL-Wallpaper lassen sich bis zu 20 http/https-Bildlinks (einer pro Zeile) einfügen und im Abstand von 5 Minuten bis 7 Tagen der Reihe nach oder zufällig wechseln, oder per „Jetzt nächstes Wallpaper“. Ein defekter Link fällt nur selbst weg; bei verstecktem Fenster wird nicht gewechselt (Nachholen bei Rückkehr); standardmäßig aus (Issue #61) |
+| 🔁 **Wallpaper-Rotation** | Mit dem Bild-URL-Wallpaper wählst du eine Quelle: eine **Link-Liste** (bis zu 20 http/https-Bildlinks, einer pro Zeile) oder einen **lokalen Ordner** (Pfad angeben; gelesen werden jpg / png / webp / gif / avif / bmp in diesem Ordner und in bis zu drei Ebenen echter Unterordner — ohne HEIC, SVG, versteckte Ordner und symbolische Links; bei einem Ordner heißt „der Reihe nach“ „nach Ordnername“; später hinzugefügte Fotos kommen automatisch dazu), und wechselst im Abstand von 5 Minuten bis 7 Tagen der Reihe nach oder zufällig, oder per „Jetzt nächstes Wallpaper“. Den Ordner liest der Host-Teil des Plugins, der nur Bilder im gewählten Ordner erreichen kann. Ein defekter Link oder ein nicht lesbares Bild fällt nur selbst weg; bei verstecktem Fenster wird nicht gewechselt (Nachholen bei Rückkehr); standardmäßig aus (Issue #61) |
 | 🔤 **Undurchsichtige innere Flächen** | Karten, Eingabefelder und Nachrichtenblasen bleiben lesbar — nie ausgewaschen |
 | ↩️ **Standard-Wiederherstellung** | Mit einem Klick zurück zum eingebauten DSH-Erscheinungsbild (System folgen) |
 | 💾 **Drei-Ebenen-Speicherung** | Skin & Wallpaper in `localStorage` **und einer Host-Datei** — überleben ein Neuladen und auch den neuen Port, den DSH Desktop bei jedem Start bekommt |
 
 ---
+
+## 🔬 Compositor-Budget (Issue #110)
+
+Unschärfe ist nicht nur "sieht schwerer aus" — **jede Milchglas-Fläche ist ein eigener Offscreen-Durchgang**, und ein zweites Fenster verdoppelt das. Deshalb gibt es hier Zahlen:
+
+```sh
+npm run compositor:audit        # pro Stelle: Zeile / Unschärferadius / Selektor
+```
+
+(im Repository ausführen — das npm-Paket enthält nur die Laufzeit, nicht scripts/)
+
+Gemessen in der ausgelieferten Browser-Hälfte: **6 `backdrop-filter`-Flächen** (Fragekarte des Hosts 24px, Todo-/Queue-Dock 20px; unser Modal 14px, Eingabe 14px, das `/`-Befehlsmenü 14px, Liquid Glass 34px; das Audit zählt zusätzlich zwei `none`-Low-Power-Guards, insgesamt 8 Deklarationen), **40 radial-gradient-Vorkommen**, **2 `requestAnimationFrame`-Schleifen** sowie **ein bildschirmfüllendes `filter: blur()` auf dem Hintergrundbild** (im Modus "unscharf füllen" mit einem dickeren Bleed-Schein) — Letzteres ist der größte Durchgang überhaupt, steht als Inline-Stil im JS statt im Stylesheet, und ein reiner CSS-Audit übersieht ihn (die erste Fassung unseres Audits tat genau das). `tests/compositor_budget.test.cjs` hält diese Zahlen: eine Fläche mehr oder ein dickerer Radius bedeutet, die Budget-Tabelle mit Begründung im Diff zu ändern.
+
+**Was es beweist**: wie viele Flächen dieser Build *deklariert*, wie dick jede ist, und dass der Energiespar-Schalter sie wirklich abdeckt (inklusive Pseudoelementen und Hintergrundbild-Ebene).
+**Was es nicht beweist**: wie viele deine Maschine gerade komponiert — das hängt von Fensterzahl, externen Displays, Treiber und den aktuell eingehängten Flächen ab.
+
+**Wenn es ruckelt: zuerst den Energiesparmodus einschalten** (Einstellungen → Glas): Er entfernt **jedes** `backdrop-filter` (inklusive `*::before` / `*::after`) und die Unschärfe des Hintergrundbilds. Das ist der einzige Hebel dieses Plugins für "zwei Fenster gleichzeitig und es stockt".
+
+**Ein nützlicher Performance-Bericht enthält**: ① das Gefühl mit ein-/ausgeschaltetem Energiesparmodus; ② den Abschnitt Compositing in `chrome://gpu`; ③ Fenster- und Displayanzahl. Auf dem Schreibtisch des Maintainers steht kein M4-Mac — die statische Hälfte messen wir, für die Laufzeit-Hälfte brauchen wir deine Zahlen.
 
 ## 🧩 Was für ein Plugin ist das
 
@@ -172,7 +191,7 @@ selbst sind Plugins. `dsh-dream-skin` liefert das Skin-System als npm-Paket, das
 
 - **Installationsbefehl = der offizielle**: `dsh plugin --profile web add dsh-dream-skin`
 - **Nutzt offizielle Erweiterungspunkte**: `ctx.theme` (Themes registrieren), `ctx.theme.overrideTokens` (Override-Ebenen),
-  `ctx.slots` (UI in einen eigenen **Settings → Theme / Appearance**-Bereich einhängen).
+  `ctx.slots` (UI in einen eigenen **Settings → 个性化皮肤**-Bereich einhängen).
 - **Manifest-Vertrag entspricht den offiziellen Paketen**: `dsh.bundle` + `dsh.client` + `exports["./client"]`.
 
 Mit anderen Worten: Du installierst kein obskures Skript — dies ist ein Standard-Skin-Plugin innerhalb des offiziellen Plugin-Systems
@@ -187,7 +206,7 @@ von DSH.
 dsh plugin --profile web add dsh-dream-skin
 # 2. restart
 dsh web
-# 3. open Settings → Theme / Appearance → pick a skin → done.
+# 3. open Settings → 个性化皮肤 → pick a skin → done.
 ```
 
 > Installiert das veröffentlichte npm-Paket — kein Klonen. Wenn `dsh plugin add` einen Workspace-Fehler meldet, `-w` anhängen.
@@ -245,7 +264,7 @@ dsh web
 dsh --profile web --dump-config | grep -A2 dream-skin   # a dream-skin loader entry should appear
 ```
 
-Öffne **Settings → Theme / Appearance**, um die Zeilen **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper** und **Theme Packs** zu sehen.
+Öffne **Settings → 个性化皮肤**, um die Zeilen **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper** und **Theme Packs** zu sehen.
 
 > Das `-w`-Flag (Workspace) wird bei einem nackten `add` benötigt, weil jedes Profil eine `pnpm-workspace.yaml` mitliefert; pnpm
 > behandelt das Profilverzeichnis als Workspace-Root, sodass ein nacktes add mit `ERR_PNPM_ADDING_TO_ROOT` fehlschlägt. Wenn dein Profil
@@ -330,7 +349,7 @@ Dual-Face-Plugin:
   3. rendert das Wallpaper als festen Hintergrund (`z-index:-1`) und stapelt `ctx.theme.overrideTokens(...)`, wodurch die
      Hauptfläche (`--dsw-alias-bg-base`) und die Seitenleiste (`--dsw-specific-sidebar-fill`) transluzent werden;
   4. lauscht auf `theme/change` und färbt den Wallpaper-Überzug beim Skin-/Scheme-Wechsel neu;
-  5. registriert einen eigenen **Settings → Theme / Appearance**-Bereich (`settings.section`) und hängt die fünf
+  5. registriert einen eigenen **Settings → 个性化皮肤**-Bereich (`settings.section`) und hängt die sieben
      Funktionszeilen in den `settings.dreamSkin.item`-Slot ein.
 
 Jeder Skin trägt sein `colorScheme` (`light`/`dark`); dieses Plugin stempelt es auf sein eigenes Wurzelelement

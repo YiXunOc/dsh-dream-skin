@@ -4,7 +4,7 @@
     "repo": "dsh-dream-skin",
     "package": "dsh-dream-skin",
     "release": "2026-08-15",
-    "generatedAt": "2026-10-24T08:05:47.855Z"
+    "generatedAt": "2026-11-01T10:25:40.041Z"
   },
   "series": [
     {
@@ -289,68 +289,103 @@
     },
     {
       "date": "2026-10-10",
-      "stars": 219,
+      "stars": 218,
       "downloads": 63526
     },
     {
       "date": "2026-10-11",
-      "stars": 221,
+      "stars": 220,
       "downloads": 65073
     },
     {
       "date": "2026-10-12",
-      "stars": 227,
+      "stars": 226,
       "downloads": 67058
     },
     {
       "date": "2026-10-13",
-      "stars": 228,
+      "stars": 227,
       "downloads": 67058
     },
     {
       "date": "2026-10-14",
-      "stars": 235,
+      "stars": 234,
       "downloads": 67058
     },
     {
       "date": "2026-10-15",
-      "stars": 238,
+      "stars": 237,
       "downloads": 67058
     },
     {
       "date": "2026-10-16",
-      "stars": 246,
+      "stars": 242,
       "downloads": 68570
     },
     {
       "date": "2026-10-17",
-      "stars": 250,
+      "stars": 246,
       "downloads": 70335
     },
     {
       "date": "2026-10-18",
-      "stars": 252,
+      "stars": 248,
       "downloads": 72090
     },
     {
       "date": "2026-10-19",
-      "stars": 255,
+      "stars": 251,
       "downloads": 72090
     },
     {
       "date": "2026-10-20",
-      "stars": 258,
+      "stars": 254,
       "downloads": 72090
     },
     {
       "date": "2026-10-21",
-      "stars": 262,
+      "stars": 258,
       "downloads": 72090
     },
     {
       "date": "2026-10-22",
-      "stars": 271,
+      "stars": 267,
       "downloads": 74256
+    },
+    {
+      "date": "2026-10-23",
+      "stars": 271,
+      "downloads": 76332
+    },
+    {
+      "date": "2026-10-24",
+      "stars": 274,
+      "downloads": 78137
+    },
+    {
+      "date": "2026-10-25",
+      "stars": 278,
+      "downloads": 79898
+    },
+    {
+      "date": "2026-10-26",
+      "stars": 284,
+      "downloads": 82848
+    },
+    {
+      "date": "2026-10-27",
+      "stars": 287,
+      "downloads": 85533
+    },
+    {
+      "date": "2026-10-28",
+      "stars": 292,
+      "downloads": 88333
+    },
+    {
+      "date": "2026-10-29",
+      "stars": 294,
+      "downloads": 90676
     }
   ]
 }

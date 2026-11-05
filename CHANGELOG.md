@@ -2,16 +2,507 @@
 
 记录 `dsh-dream-skin` 的可观变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。从 `8.28.0` 起，版本号启用**日期式规则**：`M.D.X`（月.日.当日第几个版本），例如 8 月 28 日首个版本 `8.28.0`，当日再发 `8.28.1`，次日则为 `8.29.0`，以取代旧的 `0.4.x` 语义化版本（日期按维护者本地时区 UTC+8 计）。
 
-## [10.23.1] - 2026-10-24
+## [11.2.1] - local integration candidate (unpublished)
 
-> Local-only dev-portable candidate: upstream 10.23.0 plus the retained DSH 0.2.1 webStartup trust-fence regression. No native Portable/Profile activation or strict wash/census result is implied. Quality-audit and suite counts below describe this source tree only: 229 项质量门（217 调色 + 12 工艺），本地 `npm test` 572 条：537 通过、35 跳过（真实 Cordis 的 4 条因缺 Host 跳过）。
+229 项质量门（217 调色 + 12 工艺）。
+质量审计 229/229（217 调色 + 12 工艺）；728 条回归门是声明数量，执行结果见证据，不代表全绿。
 
-质量审计 229/229（217 调色 + 12 工艺）是静态源树读数，不是活页验证。
+### 一、隔离语义同步
 
-### 一、本地语义合并
+Cached author `upstream/main`
 
-- Preserve upstream wallpaper rotation, OS-driven low-power mode and legacy `webRuntime` fallback while keeping the local `webStartup` authority/undeclared-Cordis-property regression. `webServer` remains the sole required injected service; missing services authorize loopback only.
-- Local historical integration 10.16.1 is archived below its upstream successor without changing either released upstream entry. This is a candidate, not a published release.
+### 二、验证边界
+
+目标宿主与浏览器门禁按独立证据登记。 2c0bae4 integrated with local dev-portable 25da563 and its preserved dirty state. Host Connection authentication is required for persistence and wallpaper folder routes; local 0.2.2-rc.1 candidate only, not a claim about other hosts or Windows Portable. Test results are recorded separately in the candidate evidence.
+
+## [11.2.0] - 2026-11-02
+
+> **两条一起发：#130 插件管理页的透明覆盖按报告者的诊断重做（我 10.30.1 那版是错的），以及采纳 @JularDepick 的 PR #133——壁纸轮播的文件夹来源改走宿主自己的目录选择器。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 718→**728**。
+
+### 一、#130：报告者是对的，我那一版错在三处
+
+@zyyk78 在 11-01 回填两条：「似乎还是不正确，其引用了弹窗的透明度参数而且没有做到全覆盖」，并给出逐条对照官方 `@deepseek-ai/dsh-client-ui-plugin-manager@0.2.1-rc.5` 产物的分析。核完成立：
+
+1. **串了语义**：10.30.1 我把 `data-plugin-group / -item-detail / -detail / -rows` 塞进**弹窗玻璃规则**，于是插件页的填充完全由「弹窗不透明度」滑杆决定（默认 94% 近不透明），跟壁纸/页面洗色无关——一个页面跟着弹窗滑杆走，语义就不对。
+2. **锚点选错了**：那四个锚点在官方 CSS 里**只有布局、不画背景**；真正上色的是哈希类，各自读 `background: var(--dsw-alias-bg-layer-N)`（guide=layer-1，registry / registryToggle=layer-2，registryCustomField / attemptBadge / approvalList code / `[type=text]`=layer-3）。我刷在了不该出现的面上了。
+3. **漏了整块**：注册表面板是 `createPortal` 挂到 `body` 的（根节点 `[data-install-registry]`），不在页面根子树里 ⇒ 从头到尾没被碰到；「发现」页签又是另一个包 `dsh-client-ui-plugin-market` 渲染的。
+4. **底层事实**：官方插件管理页的**页面根自己不画页面底色**，而自动化任务页的页面根有 `background:var(--dsw-alias-bg-base)`——这才是整页一层洗色与插件页打补丁的差别来源。（两枚页面根的哈希类名这里**故意不写全**：门 #92 要求发货面里出现的每个哈希基名都在冻结宿主 corpus 里有测量记录，而我们那份 corpus 早于这两个页面所在的宿主代。等 corpus 对 `0.2.1-rc.5` 重取后把原名补回来。）
+
+**新实现**：新增自有变量 `--dsh-dream-skin-page-fill`，**与画布 wash 同一个源**（同一个 `canvasAlpha`，含自动弱化的 45% 上限），在 `[data-plugin-panel]` 与 `[data-install-registry]` **两个根**上把 `--dsw-alias-bg-layer-1/2/3` 重定义为 `color-mix(自身色相, 该权重, transparent)`——一条规则覆盖现在与将来所有用这三个 token 上色的面，且保留各皮肤自己的色相、只动 alpha。**原色快照放在 `html[wash]` 上**：在同一元素上用 `var()` 重定义自己属于自定义属性环，浏览器会整条作废（这是刻意的坑位，测试里有一条专门把它挪回面板上制造环并翻红）。退役那四个锚点，壁纸撤下时随整层覆盖一起收回，不留残值。
+
+**门也跟着改了**：`tests/client.plugin_page.test.cjs` 3→6 条——原门把"四个选择器在弹窗玻璃规则里"当成契约，那正是错的契约。新门含 5 组变异腿：删任一 token 腿 / 去掉 portal 根 / 权重改回弹窗滑杆 / 把快照挪到面板上（制造环）/ 把退役锚点塞回弹窗规则，各自点名翻红。
+
+### 二、PR #133：轮播文件夹走宿主自己的目录选择器（@JularDepick）
+
+这就是我在 #131 要求拆出去的"文件夹选择器"那半，独立成 PR 后好审得多（+615/-55、5 文件、一笔提交）。
+
+- **能力探测在前**：`ctx.get("uiWorkspace")`（按 cordis 契约，不走 `inject`），`typeof service.pickDirectory !== "function"` 视为不支持 ⇒ 直接落手输分支，不弹空对话框、不静默吞掉点击。**宿主产物实测**：本机全局宿主 `0.2.1-rc.5` 的 `dsh-client-ui-workspace/lib/types/client/navigation.d.ts` 声明 `pickDirectory(): Promise<string | null>` ⇒ 返回 `null` 是"取消"，与"不可用"分开处理。
+- **状态机**：`folderDraft` 持待提交路径；`openFolderPicker` / `openTypedFallback` 决定入口；`commitFolder` / `commitTypedFolder` 提交前统一过校验；`armRotationIfUsable` 只在池里真有可用目录时才启用轮播；`removeFolder` 按路径移除并回写。
+- **拒绝分四类各一句**：非绝对路径 / 不存在 / 不是目录 / 不可读；宿主不可达或超时另算一类，**不做静默降级写入**（避免"看起来加上了、其实轮播读不到"）。
+- **路径表**取代原来那串 chip（类型 / 名称 / 可读路径 / 移除），空池与宿主不支持各有一句文案。11 个新键 × 8 语言，`bg2.rotationFolderHint` 改写。
+- **7 条用例**（含 2 条变异腿：拒绝不语、吞掉迟到拒绝）。
+- **体积天花板 576 → 592 KiB** 是他抬的（16 KiB 一档），理由写在 `tests/package.runtime_size.test.cjs` 注释里。
+
+### 三、我这一轮自己验证了什么
+
+- 两个来源都**先合再跑**：`fix/plugin-page-wash-130`（parent `de3f88e`）与 PR #133（head `7080f0c`）合进 11.1.1 后的 main 均**无冲突**，合并树全套 **728 条**（718 + #130 的 3 + #133 的 7）。
+- 语义面逐条核过合并结果：11.1.1 的 blur note 在场（`note: performance ? t("background.blurSuppressed")` 计数 1）、`ctx.get("uiWorkspace")` 在场、两侧用例都在 `client.settings_ui.test.cjs` 里。
+- 代价面：`backdrop-filter` 声明数**没涨**（`compositor_budget` + `craft.quality` + `client.plugin_page` 合计 36/36 绿），新增的是 `color-mix` 与三条 token 重定义，不是新的模糊层。
+- 外部前提实测而非采信描述：`pickDirectory` 确实存在于本机宿主产物（含 `Promise<string|null>` 签名）。
+- `lib/client.js` 581,474 → **597,829 B**，天花板 592 KiB（606,208 B），余量 **8,379 B（1.4%）**。
+
+### 四、诚实边界
+
+- **#130 的像素表现仍无活页目视**：证据是宿主 CSS 逐条对照 + 静态门。报告者自己也在回填里写明"未做活页目视，需要在重启后的实机上确认像素表现"。本版把它合进主干是为了让验证有靶子，不是宣布已验证。
+- **本机 13 条红，逐条归属后是 10 + 3，不是一句"环境问题"**：
+  - **10 条是环境**：今晚全局宿主被桌面壳从 `0.2.0-rc.1` 升到 `0.2.1-rc.3`、我又按用户要求升到 `0.2.1-rc.5`，于是"对着冻结宿主快照比对现装宿主"的门（`host.slots #90`、`hashes #94`、`host.preflight` 两条）与需要真浏览器/真宿主的 `Roadmap M` 三条、`issue #102`/`issue #105` 活体门、wash 引擎的一条共存腿一起翻红。这些在 CI（ubuntu，无宿主安装）里是 skip。
+  - **3 条是我们自己的**：`#92` 及其两条变异腿。起因是我在本版 CHANGELOG 正文里写了宿主页面根的哈希类名全名，而门要求**发货面里出现的每个哈希基名都必须在冻结宿主 corpus 里有测量记录**——我们那份 corpus 早于这两个页面所在的宿主代。**我第一版把它们整批归成了环境红，是 CI 抓出来的**：本地 `#92` 在 11.1.1 那轮是绿的、这轮才红，逐条比对就能看出来。已按门的规则改写散文（不写全名，并说明为什么），改后 `#92` 与两条腿转绿。
+  - 教训写在这里：**多因子改动后不得整批命名根因**，要逐条比"上一轮同门的状态"。
+- **登记表与兼容判定表对 `0.2.1-rc.5` 重取，是这一轮之后必须做的独立活**（它同时会让我们把 #130 那两枚页面根类名的原文补回 CHANGELOG）。
+
+- **余量只剩 8,379 B**：连续两个功能各自抬一档（544→576→592 KiB），下一次加东西前应该先量或者先瘦身，而不是再抬一档。
+- **`--dsh-dream-skin-page-fill` 的默认权重是 92%**：宿主没有 wash 时这条规则不激活（全部挂在 `html[wash]` 下），所以无壁纸的用户看到的就是宿主原样——这点由门钉住（去掉壁纸标记必须翻红）。
+- 文件夹选择器**只走宿主服务**，插件自己不起文件系统对话框、不解析相对路径、不接受 URL；删除只作用于池内条目，不碰磁盘。
+
+
+
+## [11.1.1] - 2026-11-01
+
+> **用户实测报的 bug：选了「固定图片」之后拖「壁纸模糊度」滑杆，画面完全不动。** 查清了：不是 11.1.0 的回归，是 10.21.1 起低功耗模式按设计摘掉壁纸模糊，**但滑杆自己没说**——它照写存储值、渲染层拒绝应用，正是本仓库反复声明的那条不变式（issue #55「有反馈、无效果」）在这条路上的漏洞。本版补上那句说明，8 种语言，并配 2 条用例（含变异腿）。质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 716→**718**。
+
+### 一、这台机器上到底发生了什么（证据链，不是推断）
+
+1. 渲染层：`lib/client.js:8877` 是 `const blur = readPerformanceMode() ? 0 : readWallpaperBlur();`，随后 `filter = blur > 0 ? blur(Npx) : "none"`。**低功耗生效时，模糊恒为 0。** 这一行 10.31.0 里就在（当时 7950 行），所以与 11.1.0 的设置页重构无关。
+2. 生效条件：`readPerformanceMode()` 三态——存了 `1`/`0` 按用户钉的，**没存就跟随 `prefers-reduced-transparency`**。报告这台机器的状态文件里**没有** `dsh-dream-skin:performance` 键 ⇒ 自动态。
+3. 系统侧：注册表 `HKCU\...\Themes\Personalize\EnableTransparency = 0`（Windows 的「透明度效果」是关的）。
+4. 引擎侧实测（不是查文档）：同族 Chromium 里 `matchMedia('(prefers-reduced-transparency: reduce)').matches === **true**`（顺带 `prefers-reduced-motion: reduce` 也是 true，`forced-colors` 为 false）。
+5. 三条对上 ⇒ 这台机器一直在低功耗模式里，壁纸模糊被强制 0，而滑杆拖起来有反馈、数值在变、也写进了库——用户看到的就是"完全没反应"。
+
+### 二、改了什么
+
+- **给「壁纸模糊度」这一行加说明**：`note: performance ? t("background.blurSuppressed") : null`，走的是 11.1.0 刚由 PR #132 引入的 `Slider#note` 通道，与弹窗滑杆那句「已到可读性下限」同一个形状。zh 文案「低功耗模式下不生效」，8 种语言各一条新键 `background.blurSuppressed`。
+- **值仍然可拖**（不卸载、不禁用）：低功耗一关，用户原来调的半径立刻生效。这里和 W7a 那条"门关着就把滑杆卸载"有意不同——低功耗是一个会来回的模式，不是这个控件不存在。
+- **新用例 2 条**（`tests/client.settings_ui.test.cjs` 70→72）：一条覆盖**两种触发形态**（用户显式钉住 `performance=1` / 自动跟随系统 reduce），并断言邻居「壁纸能见度」在低功耗下**不该**喊（它照样生效）；一条变异腿把 `note` 摘成 `null` ⇒ 点名翻红。
+
+### 三、诚实边界
+
+- **同类还有一处没修**：`fit === "blur"`（填充方式「模糊填充」）的渗色层同样被低功耗摘掉（`lib/client.js:8904`），所以那一档在低功耗下与「完整显示」看不出区别。chip 组没有 `note` 通道，要动 `FillBlock`，本版不扩范围——已记为本地待办。
+- **说明是文字，不是开关**：用户要真的看到模糊，仍需在「玻璃效果」区把低功耗关掉（或把系统「透明度效果」打开）。本次没改自动策略的判定，因为 #110 的 GPU 代价是真的。
+- 新用例仍是**渲染级**（fixture 无 React 协调器），它钉的是"这一行有没有那句话"，不证明像素。
+- `lib/client.js` 580,314 → **581,474 B**，天花板 576 KiB（589,824 B）不变，余量 9,510 → **8,350 B**。
+
+### 四、这一轮本机环境变了，红在哪里必须写清
+
+发这一版之前，我把桌面壳（DeepSeek Harness 0.2.1-rc.5）启动了一次做实测。它把**全局** `@deepseek-ai/dsh` 从 `0.2.0-rc.1` 换成了 **`0.2.1-rc.3`**（`AppData/Roaming/npm/node_modules/@deepseek-ai/dsh/package.json` 的 mtime `2026-11-01 21:02:35`）。于是本机 `npm test` 有 4 条按设计翻红，全部是"对着冻结的宿主快照比对现装宿主"的门：
+
+- `host.slots` `#90`：`shell.bottom: registrant count moved — re-run npm run host:census`；
+- `hashes` `#94`：现装宿主丢了登记表认识的 11 个包（`dsh-client-store` / `-ui-primitives` / `-ui-slots` / `dsh-hook-protocol` / `dsh-hooks-*` / `dsh-webhook*` 等）；
+- `host.preflight` 两条：宿主自己的 `evaluatePluginCompatibility()` 与冻结判定表在 5 个版本上不一致，门直接把那句"before trusting any table printed here"打了出来。
+
+另有 `Roadmap M` 的三条浏览器门从"具名跳过"变成真跑并超时（这台机器的可检测浏览器状态也变了），以及 `client.smoke` 的 folder-rotation 一条在并发全套里偶发、单跑 187/187 通过。
+
+**归属是实测过的，不是推断**：我在 `HEAD`（不含本版改动）的干净 worktree 上跑了同一批文件，同样翻红 ⇒ 这 4 条与 11.1.1 的代码无关。本版自己的门全绿：`docs.numbers` / `docs.reference_counts` / `package.runtime_size` / `compositor_budget` / `client.settings_ui`(72) / `repo.hygiene` 合计 104/104；CI（ubuntu，无宿主安装，那些门按设计 skip）另算。
+
+**欠账**：宿主的冻结登记表与兼容判定表要照 `npm run host:census` 与 `tests/fixtures/host_compat_verdicts.json` 的生成说明对 `0.2.1-rc.3` 重取一遍——那是一轮独立的活，不塞进这个 bugfix 版里。
+
+
+## [11.1.0] - 2026-11-01
+
+> **采纳 @JularDepick 的 PR #132：设置页从一条扁平长栏重做成四个分区（主题与配色 / 玻璃效果 / 背景与壁纸 / 导入与导出），8 个滑杆收敛到一套 `Range`，并第一次把整节渲染进测试（70 条用例，其中 25 条变异腿）。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 646→**716**（714 pass / 0 fail / 2 条按预期跳过：Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+
+### 一、这条 PR 是怎么进来的
+
+- #131 我们公开要求拆分（79 条用例落在 `tests/*.test.cjs` 的 glob 之外、夹带一个自制文件夹选择器、又重复实现了一遍滑杆）。作者关掉 #131，重新开出 #132：只留设置页这一件事，脚手架自己删掉，用例接进默认 glob。
+- **核对靠跑，不靠读**：在 PR 自己的树上跑全套 = 713 条，红只有 4 条且全在 `tests/docs.numbers.test.cjs`——作者按约定一行文档没改，把数字留给我们，与 PR 描述逐条相符。
+- **与 #128 的真 delta**：`function Range(` 起连续 66 行与 main 上 10.30.0 合入的那份**逐字节相同**（`diff` 输出为空），`beginWallpaperPreview` 亦然 ⇒ 本 PR 改的只有 `Slider` 这一层。
+- 两笔提交：`32b56fc`（重构本体）+ `9d46764`（删掉用例携带的文件夹选择器脚手架）。
+
+### 二、改了什么
+
+- **四个分区**（新增 `SectionHeading` / `ZoneHeading` / `blockStyle`）：7 个设置行一个没增减，只是按区归位；store 接线与动作 helper 保持原形。
+- **一个滑杆**：`Slider` 不再自己画滑轨，交给 `Range`；新增 `note` 参数让说明文字独占一行。8 个调用点共用一套。
+- **窄屏档** `useCompactLayout`（`(max-width: 680px)`）：`matchMedia` 缺席 ⇒ 落回宽档（= 出厂版式），监听器按 fiber 归属卸载，遗留 Safari 走 `addListener` 成对回收。
+- **提示面** `announceNotice` / `dismissNotice`：同一时刻只有一张卡（复用，不排队），日志封顶 8 条、2.9 s 退场，并镜像进 `window.__DSH_DREAM_SKIN_NOTICES__` 供审计读取。
+- **色井草稿** `ColorField`：拖动色板只更新草稿，按「应用」才写 token——此前每帧写一次主题。**这是行为变更不是纯重构**：自定义强调色比原来多点一下才生效。
+- **行级原语** `NoteLine` / `CheckRow` / `Choose`：复选框与文案合成一个 `<label>`（点文案也能切），`trailing` 挂在 label 外面（label 里的按钮不属于它的激活区）。
+- **工艺门**：`craft-audit` 的 layout 例外加第三条，键在自家标记 `[data-dream-skin-select]` 上而不是标签名 `select` 上；`craft.quality` 新增一条变异——把标记摘掉 ⇒ 同一批声明落到宿主每个下拉框上，必须翻红。例外条数改成从列表长度推导，不再手抄。
+- **设置分节的导航名跟着改了**：注册给宿主的 `settings.section` label 从 `"Theme / 外观"` 改成 `"个性化皮肤"`（尾部导航图标钩子的 `NAV_ROW_LABEL` 同步，作者并补了一条断言把这个字符串钉成钉点）。**我们因此把 11 份文档里"去设置哪一节"的说法全部改成实际导航名**：zh 1 份 + `docs/PROJECT.md` + `docs/themes-spec.md` + `docs/desktop-support.md` 两处 + 7 份译版 README（57 行）。
+- **文案与词典**：作者顺手重写了 8 种语言的说明文字（zh 侧实测 **34 条**值有变：长提示压短、若干按钮与选项改名）。新增 25 个键 × 8 种语言实测各 8 处；同时清掉 8 个不再被调用的旧键（`bg2.title`、`packs.title` 等），词典里没有留下死字符串。README / `docs/PROJECT.md` / `docs/themes-spec.md` 里引用到的 UI 名字逐条跟着改：`裁剪填满`→`裁剪填充`、`午夜黑`→`子夜黑`、`换一个试试`→`随机换一个`、`应用链接`→`保存`、`立即换下一张`→`切换到下一张`、`链接列表`→`图片链接`，并把「高级壁纸」这种已经不存在的块标题改成「背景与壁纸」区。
+
+### 三、我这一轮自己验证了什么
+
+- 合进 main 后全套：**716 / 714 pass / 0 fail / 2 skipped**（两条跳过与 10.31.0 同样原因，已具名）。
+- 静态核对：`grep -c 'styles\.slider\b'` = 0、`(0, react_jsx_runtime.jsx)(Slider, {` = 8、`settings.dreamSkin.item` 注册 7 处、`lib/index.js` 26,703 B 一字未动、取景 / 文件夹图源 / 刷新 / 导出等旧功能的选择器仍在 JSX 里被调用。
+- **代价面一项没涨**：`compositor-audit` 仍是 8 条 `backdrop-filter` 声明 / 6 块面板 / 40 处 `radial-gradient` / 2 个 `requestAnimationFrame` / 2 处行内模糊；`craft:audit` 12/12、`skin:check` 同步。
+- 定时与监听的收支：`setTimeout` 15→16 对 `clearTimeout` 16→18、`addEventListener` 4→5 对 `removeEventListener` 5→6——新增的两处（提示卡退场、窄档监听）各自有出口。
+- 发包面：`npm pack --dry-run` = 14 个文件、解包 **686,492 B**、压缩包 **222,934 B**；`lib/client.js` 580,314 B。**这组字节数本来记的是 684,404 / 222,031**——那是"合并完、我还没动文档"时测的，之后 11 份文档的导航名同步把包又撑大 2,088 B；发布物是后面这一组。CHANGELOG 不在 `files` 白名单里（10.27.0 起随包文档撤出 npm 包），所以这处更正不需要重发包。
+- 文案改动是**逐条 diff 出来的**：用同一个提取脚本比较合并前后的 8 个语言块（新增 25 / 改名 34（zh）/ 删除 8），不是照抄 PR 描述。
+- `generate-skin-mockups.cjs --check` 指纹一致（8 skins，未重生成图片）；`docs.numbers` / `docs.reference_counts` / `docs.machine_readable` / `package.version` 共 28 条全绿。
+
+### 四、诚实边界
+
+- **没有活页目视**：本机宿主 `0.2.0-rc.1` 当前没在跑，也没装这一版。四个分区的实际版式、窄屏档、提示面的观感**只有渲染级证据**。作者在自己的实例里目视过并附了截图，那是他的读数，不记成我的。
+- **渲染级 ≠ 浏览器级**：`tests/fixtures/settings-render.cjs` 自己写明没有 React 协调器——`useState` 只记录、`useEffect` 不运行（用例可手动 invoke 那条 effect 与它的 cleanup）、点击后才出现的控件与定时器行为不在射程内。70 条钉的是结构与可达性，不是像素与命中。
+- **余量只剩 9,510 B（1.6%）**：天花板 544 → 576 KiB 是本 PR 里唯一一处抬高代价预算的决定，理由与档位写在 `tests/package.runtime_size.test.cjs` 的注释里；下一次加功能前必须先量，或者先瘦身。
+- **触屏与高对比度**：`touchAction: "none"` 仍在滑杆上（触屏从滑杆区域起手的纵向滚动会被吞）；`forced-colors` 兜底仍然没有。这两条 10.30.0 就记过，本次把整个面板版式换掉，风险面没有变小。
+- **README 的 `docs/screenshots/settings.png` 现在是过期图**：它拍的还是重构前的扁平长栏。等一次活页截图再换，换之前它在 README 里说的是上一代版式。
+- **提示面是一块新的固定定位卡片**，底色是实色而非跟随壁纸/皮肤的水洗面；它不进合成器预算表（没有 `backdrop-filter`），但它是页面上多出来的一块不透明面。
+- **两处改名我们持保留意见，本版不改回、已回给作者**：① `bg2.apply` 从「应用链接 / Apply link」改成「保存 / Save」，而它的 handler 是 `setUrl(urlValue)`——点下去立即拉图并应用、重复点还会强制绕过缓存（#61 就是为这件事修的），"保存"读起来像只落库；② `background.opacity` 只把中文从「壁纸透明度」改成「壁纸能见度」，其余 7 种语言仍是 transparency/透明度 一族——方向语义上"能见度"其实更准（值越大壁纸越可见，与 #129 的困惑同源），但一个概念在 8 种语言里换了 1 种的说法，是我们要不要统一的问题。
+- **导航名现在是中文-only**：`settings.section` 的 label 是一枚静态串，宿主 `dsh-client-ui-settings-general` 用 `resolveSlotLabel(e.options.label)` **原样**渲染（本机实读宿主产物：`label: resolveSlotLabel(e.options.label) ?? ""`，没有再过 `t()`），所以切到 en/ja/ko/de/es/fr/ru 的宿主里，设置左导航那一行仍是「个性化皮肤」——旧串 `Theme / 外观` 至少留了一个拉丁词。**正解已核到**：宿主自己那 4 个第一方分节（account / models / plugins / agent-preset）全都注册 `label: () => t("nav")` 的**函数式**标签，我们改成 `label: () => localeT(...)` 就能跟宿主约定一致；代价是尾部导航图标钩子要从"匹配一枚串"改成"匹配 8 枚候选"（现在按整串 `indexOf`，改坏就是图标退回齿轮）。这一条另开一版做，本轮先把 11 份文档改成说真话。
+- **说明文字被压短**：`modal.hint` 原来那条长解释（哪些面吃 92% 可读性下限、下拉菜单与遮罩始终全量程）现在只剩一句「壁纸在场时部分面有 92% 可读性下限」。#67 当初就是因为读者不理解地板才提的，这条我们观察一段时间，若又长出同样的 issue 就把长版恢复回来。
+- **预览图与 UI 名字不一致**：`skin.midnight` 中文改名「子夜黑」，但 `scripts/skin-data.cjs` 的预览投影与 `docs/previews/midnight.png` 里印的仍是「午夜黑 · 极简 OLED」；重生成 8 张 PNG 是另一件事，本轮只做文字面同步。
+
+## [10.31.0] - 2026-10-31
+
+> **修 #131 评审顺带发现的三处 README 参考数字：设置行 5→7、合成器面板枚举补齐第 6 块（`/` 命令面板）、自动弱化文案改为「壁纸不透明度最高 45%」；新增一条门把这些数字钉在 bundle 与审计上。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 643→**646 全绿**（2 条按预期跳过：Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+
+### 一、改了什么
+
+- **设置行数**：`settings.dreamSkin.item` 实际注册 **7** 处（README / `docs/PROJECT.md` / 7 份译版此前都写 5）。
+- **合成器**：**6 块模糊面板**是对的，但枚举漏了第 6 块「`/` 命令面板」；同时写清「另有 2 条 `none` 低功耗守卫，审计合计 **8 条声明**」，避免把声明数误读成面板数。
+- **自动弱化**：README 与 7 份译版仍是「聚焦任务时」，改为「壁纸不透明度最高 45%」（与 10.30.1 的 UI 文案一致）。
+- **填充方式**：main 的 UI 仍是「裁剪填满」，README 与之一致；#131 分支把它改成「裁剪填充」，合并那条时再同步，不在本版改。
+- **新门** `tests/docs.reference_counts.test.cjs`（3 条）：行数从 bundle 数出并与 9 份文档比对；面板数与声明数从 `scripts/compositor-audit.cjs` 数出；带变异腿。
+
+### 二、我这一轮自己验证了什么
+
+- 新文件 3/3 绿；README/PROJECT 行数改成 5 会点名红；面板数、命令面板缺失、声明数各自翻红。
+- 全套 `npm test`：**646 / 644 pass / 0 fail / 2 skipped**（Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+- `readme.roadmap` / `docs.machine_readable` / `package.links` 共 34 条全绿。
+
+### 三、诚实边界
+
+- 门的行数表覆盖 5..10；超出要扩展。
+- 只钉中文 README/PROJECT 的数字与 7 份译版的数词；没有钉每份译版的整句语法。
+- 填充方式那条**不是** main 上的过期项：它只在 #131 分支成立，合并时同步。
+
+## [10.30.1] - 2026-10-30
+
+> **修 #129 / #130：一条是「自动弱化」标签误导，一条是宿主新的插件管理页没被透明材质覆盖。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 640→**643 全绿**（2 条按预期跳过：Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+
+### 一、改了什么
+
+- **#129 自动弱化**：代码方向正确——滑杆值是透明度（100% 最透），`Math.min(opacity, 0.45)` 把壁纸不透明度封顶在 45%，防止壁纸抢内容；旧文案「聚焦任务时」与「始终生效」不符，8 种语言改为「壁纸不透明度最高 45%」。**没有**改成 `Math.max`：那会让更淡的壁纸被抬浓。
+- **#130 插件管理页**：官方 `@deepseek-ai/dsh-client-ui-plugin-manager@0.2.1-rc.5` 的页面/分组/卡片本身不画背景，不透明来自内层容器与布局画布。`data-plugin-group` / `-item-detail` / `-detail` / `-rows` 加入既有弹窗玻璃规则（同一份模糊声明，不新增层数；跟随「弹窗透明度」），页面根 `[data-plugin-panel]` 在壁纸激活时清掉继承底色。
+- **新门** `tests/client.plugin_page.test.cjs`（3 条）：规则在场、四个选择器逐条删除必须点名红、页面根规则必须受壁纸标记门控。
+
+### 二、我这一轮自己验证了什么
+
+- 新文件 3/3 绿；四个选择器逐条删除都点名翻红；页面根规则去掉门控或整条删除都翻红。
+- 全套 `npm test`：**643 / 641 pass / 0 fail / 2 skipped**（Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+- `lib/client.js` 539,026 B，距 544 KiB 预算余量 18,030 B。
+
+### 三、诚实边界
+
+- **#130 没有活页目视**：本机宿主是 0.2.0-rc.1，没有插件管理页；规则按官方 0.2.1-rc.5 包的 DOM 编写。报告者回填后若仍不透明，请给 `[data-plugin-panel]` 及其父链的 `getComputedStyle(...).backgroundColor`。
+- **社区版插件管理器未覆盖**：本地 web profile 装的是 `@linxin666/dsh-client-ui-plugin-manager`，它没有官方的 `data-plugin-*` 锚点；本次只覆盖官方包。
+- **自动弱化仍是「始终生效」**：没有聚焦检测；文案现在如实描述为不透明度封顶，不声称「聚焦时才生效」。
+
+## [10.30.0] - 2026-10-30
+
+> **采纳外部贡献者 @ppy-web 的 PR #128：8 个设置滑杆统一成同一套自绘 Range（透明原生 input + 自绘轨道/填充/拇指），保留 type=range、键盘、焦点、aria-valuetext 与减弱动效；我们补了 6 条组件级回归测试。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 634→**640 全绿**（2 条按预期跳过：Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+
+### 一、改了什么
+
+- **滑块统一**（PR #128，@ppy-web）：8 个 Slider 全部改用 `Range`。轨道点击按 clientX 跳转，拇指拖拽不跳动；pointer capture + `data-dragging` 期间关过渡；原生 `<input type="range">` 保留 type/min/max/step/value、`aria-valuetext`、`aria-label`；`prefers-reduced-motion` 关过渡；`:has(input:focus-visible)` 给拇指画轮廓。
+- **预览接线**：Slider 行加 `data-dsh-dream-skin-slider`，预览用 `closest()` 找到整行；键盘仍不触发预览（沿用 10.29.0 的约束）。
+- **新增测试** `tests/client.slider.test.cjs`（6 条）：语义元素、轨道点击、拇指拖拽、键盘改值、无障碍 CSS 三条规则（各带删除变异腿）、8 个调用点与预览行接线。
+
+### 二、我这一轮自己验证了什么
+
+- 新文件 6/6 绿；三条 CSS 规则逐条删除都点名翻红。
+- 全套 `npm test`：**640 / 638 pass / 0 fail / 2 skipped**（Windows chmod；本机宿主 `0.2.0-rc.1` 早于 `data-composer-overlay` 锚点）。
+- 客户端体积：533,176 → 538,272 B；预算 544 KiB（557,056 B），余量 18,784 B（约 3.4%）。
+
+### 三、诚实边界
+
+- **测试是组件级，不是浏览器级**：它执行 Range 函数并模拟事件，不证明真实布局命中、像素或触屏滚动。
+- **`touch-action: none`**：触屏上从滑杆区域起手的纵向滚动会被吞掉；桌面为主，记为已知取舍。
+- **没有 forced-colors 兜底**：Windows 高对比度下自绘拇指/填充可能失去对比；全仓本来没有 forced-colors 处理，这次把 8 个原生控件换成自绘，风险面变大。
+- **余量**：bundle 距 544 KiB 只剩 18,784 B，下一次加功能前先量。
+
+## [10.29.0] - 2026-10-29
+
+> **采纳外部贡献者 @ppy-web 的实时预览（PR #126）：拖「壁纸透明度 / 壁纸模糊」时，设置面板让出画面。** 他自己用插件时发现的是个真问题——调壁纸时，设置弹窗和遮罩正好挡在对话框上，想知道"换成这张图会不会影响文字可读性"只能反复开关设置。所以他做了这件:拖动这两个滑杆期间隐藏设置面板与遮罩，只把**正在拖的那一行**留在画面上（做成一块浮起的芯片），松手/取消/切窗口即恢复。机制与代码来自他，这一版做的是我的复核、一处健壮性修正、门与记账。
+
+### 一、机制：为什么是"标记节点"而不是"移动节点"
+
+- 拖动期间给三层节点打上自有属性 `data-dsh-dream-skin-wallpaper-preview`：`root`（整块要藏的东西）、`path`（root 到那一行之间的包装层，要清掉它们自己的背景/玻璃）、`row`（唯一要留在画面上的那一行）。
+- **原生 `range` 输入框自始至终没有被移动、移除或重新挂载**——这三个动作都会打断正在进行中的拖动。属性只改样式，不改结构，指针捕获因此一直有效。
+- `visibility: hidden` 而不是 `display: none`：隐藏期间面板保留盒模型，恢复时不会因为重排把轨道从手指底下挪走。
+- **root 怎么定，是量出来的不是猜的**：本机宿主 `0.2.0-rc.1` 的 `dsh-client-ui-settings-general/lib/client.js` 把设置页 portal 成 `div[role="presentation"].overlay`，里面并排放 `div.mask`（遮罩）和 `div[role="dialog"][aria-modal="true"].panel`。也就是说**遮罩是弹窗的兄弟节点**，只藏弹窗会留下一层压暗的罩子——所以 root 会向上爬到那层 `presentation` 包装；`dsh-client-ui-primitives` 的 `Modal` 是同一形状。
+- 退出路径五条，全部走同一个清理函数：`pointerup` / `pointercancel` / 窗口失焦 / 页面转入后台 / `Escape`。清理是**还原而非删除**：节点上原本就有的同名属性值会被写回（面板会跨次复用），监听器全部摘掉，`apply` 的卸载钩子也会兜一次。
+
+### 二、我改的一处：预览只由指针触发
+
+贡献者的版本里，方向键也会启动预览。这一条被我去掉了，原因是实测过的浏览器行为：**给一个含焦点的子树加 `visibility: hidden`，会让里面获得焦点的元素失焦**（焦点退回 `body`）。于是键盘用户按一次方向键 → 面板隐藏 → 滑杆失焦 → 后续按键落空，`onBlur` 又立刻把面板放回来，表现为"按一下闪一下、再也调不动"。指针拖动不受影响（捕获在输入框上，焦点不是它工作的前提）。键盘用户本来就有滑杆右侧的数值读数，不需要"看画面"这条通道；`onBlur` 仍保留为清理出口。
+
+### 三、没有采纳的那一半，以及为什么
+
+PR 里还有第二个提交：给这两个滑杆换一套自制外观（20px 环状手柄 + 悬停数值气泡 + 6px 轨道）。**这一版没有采纳，不是因为它不好，而是因为它只作用于这两行**：同一个面板里另外 6 个滑杆（侧边栏 / 输入框 / 弹窗透明度等）仍是原生控件，一个面板里两套滑杆样式是设计语言上的倒退；另外气泡与右侧常驻数值是同一件事说两遍。已经把这条理由与"如果做，就 8 行一起换、并去掉重复的常驻数值"写回 PR，邀请他作为独立 PR 再来。
+
+### 四、门与账本
+
+- **回归门 631 → 634**，新增 3 条全在新文件 `tests/client.wallpaper_preview.test.cjs`：
+  1. **行为腿**：按宿主的真实 DOM 形状搭一棵桩树（`presentation` 包装 → mask + dialog → 内容层 → 行 → 输入框），把 bundle 里的 `beginWallpaperPreview()` 原样取出来放进 VM 跑，断言 root/path/row 三层标记正确、遮罩**不被标记**（它靠 root 规则被藏）、五条退出路径各自还原整棵树、**原本就存在的属性值被写回**、监听器归零。
+  2. **变异腿五条 + 两条对照**：删掉 `pointercancel` 出口 / 不再移除属性 / 不再还原旧值 / 忘掉 `presentation` 爬升 / 把 root 标在弹窗而不是包装层——每条**只红在它自己那句**；键盘触发单独一条（这一条**在采纳前的贡献者代码上实跑过，确实翻红**）；对照腿把芯片颜色换成字面量，必须点名"不是 `--dsw-` 别名令牌"。
+  3. **范围腿**：`previewWallpaper: true` 必须**恰好两处**——壁纸透明度与模糊；再多一处意味着有人把面板藏起来的范围偷偷放大了。
+- **质量审计 229 项质量门全过不变**（217 调色 + 12 工艺）；`craft:audit` 12/12——新规则只用了已审计的 `--dsw-alias-bg-layer-2`，且都是属性选择器，**没有任何宿主类名或构建哈希**。
+- **尺寸**：`lib/client.js` 527,439 → **533,176 字节**（+5,737），天花板 **544 KiB** 不变，余量 23,880 字节。没有抬预算。
+- **合成器预算 7 → 8 条声明（面板数不变）**：预览规则给包装层写了一条 `backdrop-filter: none`——`visibility: hidden` 只藏子树，被重新点亮的包装层会照常绘制，不清掉它们自己的玻璃就会在浮起的芯片底下糊一层模糊。这条与低功耗的 kill switch 同类，是**移除一次模糊**而不是新增面板；预算数的是声明不是面板（#110 的边界），所以数字要动、理由要写在预算表里。
+- 全套 **634/634** 通过；`skin:check`、`previews:check`、`host:census:check`、`typecheck`、`repo:eol` 均绿。
+
+### 五、未验证（照实说）
+
+- **没有在真机上目视过这次拖动**：本机 DSH 实例没在跑，而"拖动时整块面板消失、只留一行芯片"这件事只有画面能给结论。代码侧的证据是：宿主 DOM 形状（读安装物源码）+ VM 里按同一形状跑通的行为腿 + 五条变异腿。用户/贡献者升级后拖一次即可确认。
+- 贡献者自报"已在本地安装并实测可用"，宿主版本未说明；本版按 `0.2.0-rc.1` 与 `0.2.1-rc.3` 共同的 `presentation` 包装形状实现，更老的宿主若结构不同，`closest('[role="dialog"]')` 找不到时**直接不启用预览**（滑杆本身不受影响）。
+
+### 六、发布读数（10.29.0）
+
+- **提交与 tag**：作者提交 `327d02a`（`@ppy-web` 原作）+ 本轮 `cae5a3f`；tag `v10.29.0`。推 main 时被机器人日更图提交（`19605d2`）抢先，`rebase` 后再推——线性历史，**零强推**。
+- **CI run `40745912489` 七作业全绿**：`test (18/20/22)` 三份各 `# tests 634 / # pass 598 / # fail 0 / # skipped 36`；`test (24)`（语法检查）/ `typecheck` / `Computed-style gate` / `finite-caller-set` 均 `success`。本机形态 `634 / 632 pass / 0 fail / 2 skipped`。
+- **Plugin Security Scan run `40745913145`、Release run `40745930297` 均 success**；<https://github.com/RevolutionLA/dsh-dream-skin/releases/tag/v10.29.0>（正文 = 本条 10.29.0 条目）。
+- **npm**：`+ dsh-dream-skin@10.29.0`；packument `time` **`2026-10-28T18:35:15.616Z`**；`dist.shasum` **`97070012929b4184eb4a063234d3ac124d27fbb2`**，与本地 `npm pack` 那份（205,996 字节 / 14 文件）逐位相同。**读侧延迟第十三次实遇**：回执已出，首次直读 registry 的 `dist-tags.latest` 仍是 10.28.1、`time` 为空，约一分钟后到位——判据不变，看 `time`。
+- **从 registry 真装一次**：临时目录 `npm install dsh-dream-skin@10.29.0` ⇒ 14 个文件、版本 10.29.0，**逐个与工作树逐字节相同（0 处不一致）**；`lib/client.js` 533,176 字节。宿主 `readPluginMeta("dsh-dream-skin", <安装目录>)` ⇒ 两语 title / 两语 description / 2,566 字符 icon data URL 全在。
+- **仍未验证**：本机 DSH 实例没在跑，"拖动时面板让出画面、只留一行芯片"**没有目视过**；证据是宿主 DOM 形状（读安装物源码）+ VM 行为腿 + 五条变异腿。贡献者升级后可回填一句。
+
+## [10.28.1] - 2026-10-28
+
+> **修 #124：打 `/` 弹出的命令菜单没有自己的背景 —— 宿主不画，我们的玻璃输入框把聊天文字漏了上来。** 先把"是谁没画"量清楚：命令菜单（`dsh-client-ui-input-trigger` 的 `MenuView`）的类**只声明布局**，没有任何 `background` / `backdrop-filter`；它渲染进的槽位 `[data-composer-overlay]` 也是 `height:0; position:absolute`。宿主用不透明主题时被输入框挡住，我们的输入框是玻璃，于是文字透上来、滑杆也没有东西可调 —— 两条都对着报告里的原话。合计 **229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 628→**631 全绿**。
+
+### 一、取证：两条渠道的字节，两个版本的对照
+
+- 本机安装物 `dsh-client-ui-input-trigger@0.2.0-rc.1`：`MenuView.module.css` 里 `_menu` 只有 `position:absolute; bottom:calc(100% + 4px); overflow:hidden` 与阴影/滚动条变量，**无背景、无背板模糊**（唯一用到 `--dsw-specific-menu` 的地方是底部那条渐隐遮罩）。
+- 从 npm 取 `@deepseek-ai/dsh-client-ui-input-trigger@0.2.1-rc.3`（报告者的版本）比对：**同一条规则、同样没有背景**——这条不是版本回归，是宿主本来就没画。
+- 挂载点 `[data-composer-overlay]` 的规则是 `height:0; position:absolute; inset:0 0 auto`，同样没有背景。**这个属性 0.2.0-rc.1 没有、0.2.1-rc.3 才有**（`grep -c` 两条渠道：0 与 2），所以新规则在旧的宿主线上是**空转**而不是回归。
+- 结论：这是"我们把输入框做成玻璃"之后才暴露的宿主空洞 —— 面板本身从未有过表面。修法由我们负责。
+
+### 二、改了什么
+
+- **新增一条规则**（材质样式表）：`[data-composer-overlay] > * { background: var(--dsh-dream-skin-popup-fill, rgba(30,28,34,0.92)); backdrop-filter: blur(var(--dsh-dream-skin-glass-blur, 14px)) saturate(1.5); }`（含 `-webkit-` 孪生）。锚点是**宿主的 data 属性**，不是类名或哈希；模糊跟同一个"玻璃模糊"旋钮，所以它和别处的玻璃是同一套材质。
+- **新增自有变量 `--dsh-dream-skin-popup-fill`**，在弹窗通道那次统一写入里 `= overrides["--dsw-specific-menu"]` 镜像过来 —— 于是「弹窗透明度」滑杆终于对这一面**有可见效果**（这正是报告标题里那句"设置无效"）。
+- **低功耗的地板扩到这条通道**：低功耗会把全页 `backdrop-filter` 关掉，若只保留滑杆值，这个面会"既平又透"。现在 `--dsw-specific-menu` 与 `--dsw-menu-surface-fill` 一起取 `max(滑杆, 0.92)`。
+
+### 三、门与账本
+
+- **回归门 631/631**（10.28.0 为 628），**质量审计 229/229**（217 调色 + 12 工艺，两池都不碰）：净 **+3** 全在新文件 `tests/client.composer_popup.test.cjs`。
+- **新门的三条腿**：① 出厂样式表里必须有那条规则、且**从我们自己的变量**上色、且带模糊；② 锚点复核——装了宿主时读宿主的 `dsh-client-ui-conversation` 字节，属性不在（0.2.0-rc.1 就是这样）**具名跳过并写明版本与"空转不是回归"**，在（0.2.1-rc.3 起）则还要求 `renderSlot("conversation.input.overlay")` 在场；③ **五条变异腿**：删掉规则 / 改成 `background: transparent` / 去掉模糊 / 剪断与滑杆的镜像 / 让低功耗地板不再覆盖这条通道 —— 每条只红在它自己那句上，控制腿先绿。
+- **合成器预算 6 → 7 块面板**（`tests/compositor_budget.test.cjs`）：这确实多了一次离屏合成，预算表里写了理由（"宿主不画，我们补画"）。真话是"加了就要记账"，不是"加了就不算"。
+- 全套 631 全绿；`craft:audit` 12/12（新规则使用的都是自有变量与已审计 token）、`previews:check`、`typecheck`、严格 `wash:check`、`repo:eol` 均绿。
+
+### 四、未验证（照实说）
+
+- **没有在活页上目视过这个菜单**：本机两条服务（web 3080 / 壳 19387）当时都没在跑，且本机宿主是 **0.2.0-rc.1，没有这个挂载点**（规则在它上面按设计不命中）。证据是：宿主字节（两版对照）+ 出厂样式表的规则 + 门的五条变异腿。报告者的 0.2.1-rc.3 上是否就此可读，需要他升级后回填一句。
+- 规则是 `[data-composer-overlay] > *`（槽位的**所有**直接子元素都会拿到这块面）。今天那个槽位只放触发菜单；若宿主以后往里放别的东西，它们也会被上色——这条边界写在代码注释里。
+
+### 五、发布读数（10.28.1）
+
+- **提交与 tag**：代码 `b04dc0d`；tag `v10.28.1` → `b04dc0d`（本轮 main 与 tag 同一个点，没有 10.28.0 那种"tag 先推、main 被抢先"的收口动作）。
+- **CI run `40549305976` 七个作业全绿**：`test (18/20/22)` 三份各 `# tests 631 / # pass 595 / # fail 0 / # skipped 36`；`test (24)` 跑的是"Syntax check the host + client bundles"（不是套件），与 `typecheck` / `Computed-style gate` / `finite-caller-set` 一样只记结论 `success`。CI 形态比本机多跳过 34 条（宿主与浏览器夹具在场与否的差别），本机形态是 `631 / 629 pass / 0 fail / 2 skipped`。
+- **Plugin Security Scan run `40549307161`、Release run `40549316805` 均 success**（Release 正文 = 本条 10.28.1 条目）。
+- **npm**：`+ dsh-dream-skin@10.28.1`；packument `time` 戳 **`2026-10-27T17:24:26.457Z`**；`dist.shasum` **`0192f70b9d395ee96aa25caa36c74a611ad8df7c`**，与本地 `npm pack` 那份（203,552 字节 / 14 文件）逐位相同。
+- **读侧延迟第十二次实遇**，这次多记一条形状：时间戳落库之后，`npm view dsh-dream-skin@10.28.1`（`--prefer-online` + 全新缓存目录）仍报 `E404`，而**同一分钟**直接读 `https://registry.npmjs.org/dsh-dream-skin` 已经能看到 10.28.1 与它的 `time`；十几秒后 npm 侧也恢复。判据不变：**看 packument 的 `time`，不拿一次 `view` / `install` 的 404 当发布失败**；要最快确认，用 `curl` 直读 registry 而不是经 npm CLI。
+- **从 registry 真装一次**（发布清单 B6）：临时目录里 `npm install dsh-dream-skin@10.28.1` ⇒ **14 个文件、版本 10.28.1，逐个与工作树逐字节相同（0 处不一致）**；`lib/client.js` 527,439 字节、`lib/index.js` 26,703、`README.md` 49,556、`package.json` 3,915、`locale/en.json` 218、`locale/zh.json` 197、`icon.svg` 1,905。
+- **把宿主函数指向那份安装物读了一次**：`readPluginMeta("dsh-dream-skin", <安装目录>)` ⇒ 两语 title / 两语 description / 2,566 字符 icon data URL 全在。
+- **仍未验证的那一眼**：本机宿主是 0.2.0-rc.1，没有 `[data-composer-overlay]` 挂载点，所以这条修复**没有在活页上目视过**；报告者的 0.2.1-rc.3 上是否就此可读，等他回填（#124 保持打开）。
+
+## [10.28.0] - 2026-10-28
+
+> **出厂外观换成维护者自己那套参数 —— 新装用户第一次打开看到的就是它。** 触发方式很直接：维护者截图说"把我本机 DeepSeek Harness Desktop 的这组设置作为默认"。落地前先做了三件事：**从数据里读**（不是从截图抄）、**逐项对域与既有裁决**、**问清两个真分叉**（弹窗低于 0.8 要不要撤回 #67；只改出厂还是 8 套皮肤一起扁平化）。合计 **229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 627→**628 全绿**。
+
+### 一、先读数据，再动手
+
+截图里的百分比是**滑杆值**，不是存储值：`壁纸透明度 60%` = `wallpaper-opacity 0.4`（滑杆显示 `1 − opacity`）。所以这一轮读的是本机 `~/.dsh/dream-skin.json`（18 枚键，122,813 字节）：
+
+| 设置项 | 截图 | 存储值 | 采纳 |
+|---|---|---|---|
+| 壁纸透明度 / 模糊 | 60% / 5px | `0.4` / `5` | ✅ |
+| 侧边栏透明度 + 跟随壁纸 | 60% + 勾选 | `0.4` / `1` | ✅ |
+| 输入框透明度 | 60% | `0.4` | ✅ |
+| 弹窗透明度 | 50%·已到可读性地板 | `0.5` | ❌ **保持 0.92**（见 §二） |
+| 玻璃效果 | 毛玻璃 | `frosted` | ✅（本来就是出厂值） |
+| 自动弱化 / 填充方式 / 皮肤 | — | `1` / `cover` / `nebula` | ✅（前两项本来即出厂值） |
+| 壁纸本体 | 一张个人照片 | `kind: image` + data URL | ❌ **不发**（见 §二） |
+
+### 二、两处不采纳，理由写在前面而不是事后
+
+- **弹窗不降到 0.5**（维护者拍板：保持 0.92）。两条硬约束：① `scripts/lib/skin-defaults.cjs` 里 `modalOpacity` 的域下限是 **0.8**，来自 issue #67「低于 0.8 的弹窗不再遮住身后的页面」，改它等于撤回一条已记录的产品裁决；② **这一项在维护者屏幕上本来就不是 50%**——有壁纸时 `readDialogAlpha()` 会把弹窗抬到 `DIALOG_ALPHA_FLOOR = 0.92`，设置里那句「已到可读性地板」说的正是这件事。所以出厂发 0.92 与发 0.5 在当前外观上**像素等价**，而 0.5 只对"没有壁纸的用户"才生效（那会让弹窗透亮）。
+- **壁纸图像不随包发**：那是维护者的私人照片（`data:image/jpeg`），仓库存量的是「出厂配置不带私人图像」的立场（内置壁纸是那张矢量光晕）。出厂仍用内置光晕 + 新的透明度/模糊数值。
+
+### 三、改了什么
+
+- `scripts/skin-system.cjs`：**星云（factory skin）的 `defaults`** 改为 `wallpaperOpacity 0.40 / wallpaperBlur 5 / sidebarOpacity 0.40 / composerOpacity 0.40`（`modalOpacity 0.92`、`material frosted`、`autodim true` 不动），并 `npm run skin:generate` 重生成 `lib/client.js` 的 SKINS 块。出厂种子读的正是这套数字（`FACTORY_SKIN_DEFAULTS`），所以**没有第二份副本要改**。
+- `lib/client.js` 的 **`SIDEBAR_DEFAULTS`** 从 `{ opacity: 0.28, link: false }` 改为 **`{ opacity: 0.4, link: true }`**，并重写了它上方那段注释：旧注释的理由是"LINKED 时侧边栏透明度滑杆是死控件（issue #55 的有反馈无效果）"，**那个理由今天只对"一直保持 linked"成立**——#55 的修法让**拖动滑杆会在同一个动作里解链**，所以数字会在用户要求独立控制的那一刻接管。注释里保留这段历史，而不是假装没有过。
+- **只改出厂，不扁平化**（维护者拍板）：其余 7 套皮肤在皮肤选择器里仍用各自调好的数值（例如象牙/午夜仍是 12%/2px 的浅淡档）。
+
+### 四、门与验证
+
+- **回归门 628/628**（10.27.1 为 627），**质量审计 229/229**（217 调色 + 12 工艺，两池都不碰）：净 **+1**，就是下面那条出厂数字的声明门。
+- **两侧钉子同步更新**（这类"同一个事实被抄了两遍"的钉子正是本仓库防漂的手段，改一侧另一侧会红）：
+  - `tests/client.smoke.test.cjs` 的**升级路径腿**：原来断言"缺键 ⇒ `rgba(246,233,239,0.28)`（unlinked）"。现在出厂是 linked@0.4，那条字面量不再描述事实；改成断言**不变式**——`bare` 与"显式写入出厂值"的用例渲染完全相同，并**另加一条**断言 bare **不等于**同 alpha 的 unlinked token（否则"链接"这一半就没被门看住）。
+  - 同一文件的 `SHIPPED` 常量与正则（`{ opacity: 0.4, link: true }`）同步；那条用例推导的 `midnight.sidebarOpacity = 0.22` 仍与出厂值不同，所以"切换皮肤确实有东西可调"这条前提仍然成立。
+- **新增 1 条门**（`tests/skin.quality.test.cjs`）：把出厂的**五个数字**（壁纸 0.4 / 模糊 5 / 侧栏 0.4 / 输入框 0.4 / 弹窗 0.92）+ 材质 + 侧边栏共享表写成**声明字面量**，与生成出来的 SKINS 块逐项比对——以后谁再调星云，红的是构建而不是新装用户看到的样子。
+- **预览图：只更新指纹，不重拍**。`previews:check` 报的是 `nebula: the shipped palette changed`（指纹含 `defaults`）。但先量了一件事：**这台机器上的预览渲染不是字节确定的**——在未改动的 HEAD 上把生成器再跑一次，8 张 PNG 全部变了字节。而 `card` 指纹（决定画面结构的那一半）**改前改后完全相同**，说明**像素没变**。所以按门的建议重拍会换掉 8 个二进制文件并声称"外观变了"，而实际没有；改为**只把 `manifest.json` 里星云那枚 `tokens` 指纹更新为新值**（PNG 快照与其 sha 保持原样，二者仍然自洽）。这条边界值得记住：**门能证明的是指纹，不是字节**。
+- 全套 **628/628 全绿**；`craft:audit` 12/12、`skin:check`（SKINS 块与生成器同步）、`host:census:check`、`previews:check`、`typecheck`、严格 `wash:check` 六组、`repo:eol` 均绿。
+
+### 五、边界（照实说）
+
+- **已有用户一个键都不会被改写**：出厂种子只在键缺席时写入（`factory-applied` 标记 + 逐键判空都有用例），维护者自己那份 18 键文件在装新版本前后应当逐字符相同——这一点本轮**没有**去重启验证（不打扰正在跑的实例），证据是代码路径与 `round-6/round-7` 两条既有用例，不是活页读数。
+- **没有做"新装用户看到什么"的目视**：要看到它必须清掉一份 profile 的 localStorage 再重启。门与首启用例覆盖的是"写了哪些键、值是多少"，不是像素。
+- 侧边栏 `link: true` 的出厂值**会让不拖滑杆的新用户一直跟随壁纸**（滑杆在那一刻不生效）——这是该开关的定义，也是 #55 修法之后的既定语义；若之后有人反馈"滑杆没反应"，先看这个勾选，而不是当缺陷。
+### 六、发布读数（10.28.0）
+
+- **提交与 tag**：代码 `cf879f5`（10 文件）+ 测试补钉 `fdb8316`（首启用例直接钉住侧边栏两键）+ merge `cf37d0d`（上游是机器人每日增长图提交，推送被拒后并入）；tag `v10.28.0` → `fdb8316`，**该提交经 merge 出现在 main 上**，所以没有重写已推的 tag（理由见下一条）。
+- **tag 已推、main 被抢先时怎么收口（本轮的实际形状）**：先只推了 tag（触发 Release 工作流并成功），随后推 main 被拒（`ahead 2, behind 1`）。第一反应 rebase 后强推 tag 是**改一个已经公开的 ref**；实际做法是 `git reset --hard $(git rev-parse v10.28.0^{commit})`（tag 持有那两个提交）→ `git merge origin/main` → 推 main：tag 目标因此在 main 上可达、Release 仍指向它，**零强推**，代价只是一个 merge 提交。
+- **CI run 40544081765 七个作业全绿**：`test (18/20/22)` 各 `# tests 628 / # pass 593 / # fail 0 / # skipped 35`；`test (24)` / `typecheck` / `Computed-style gate` / `finite-caller-set` 均 `success`（这一轮没有逐份去抓 24 那一份的计数行，只记它的结论——不编数字）。本机两种形态：有宿主 `628 / 627 pass / 0 fail / 1 skipped`；CI 形态 `628 / 600 pass / 0 fail / 28 skipped`。
+- **npm**：`+ dsh-dream-skin@10.28.0`，packument `time` 戳 **`2026-10-27T16:52:36.299Z`**；`dist.shasum` **`0f755732f950e50703067fb1e829fa1bb73d3e75`** 与本地 `npm pack` 那份逐位相同（202,208 字节 / 14 文件）。**读侧延迟第十一次实遇**：publish 回执 `+ …@10.28.0` 已出、HTTP 侧 `PUT 202`，而 `time` / `dist-tags` / 单版本 endpoint 一致要等到约 4 分钟后。
+- **一个新坑，值得单独记**：registry 已经有 10.28.0 之后，本机 `npm install dsh-dream-skin@10.28.0` 仍然报 `notarget`——不是发布失败，是**本机 npm 的 packument 缓存**还停在旧版本。加 `--prefer-online --cache <新目录>` 后立刻装到 10.28.0。**判据**：`view` 与 `install` 打架时，先怀疑本机缓存，不要怀疑发布。
+- **从 registry 真装一次**（发布清单 B6）：14 文件、版本 10.28.0；`lib/client.js` **524,885 字节**、`lib/index.js` 26,703、`package.json` 3,915、`README.md` 48,308、`locale/en.json` 218、`locale/zh.json` 197、`icon.svg` 1,905 —— **全部与工作树逐字节相同**。
+- **把宿主函数指向那份安装物读了一次**：`readPluginMeta("dsh-dream-skin", <安装目录>)` ⇒ 两语 title / 两语 description / 2,566 字符 icon data URL 全在（这条自 10.15.0 起因 i18n 改动而成为惯例，每版都跑一次）。
+- **GitHub Release**：由 tag 推送触发的 Release 工作流自动创建（run 40543940783），正文 = 本文件 10.28.0 条目；<https://github.com/RevolutionLA/dsh-dream-skin/releases/tag/v10.28.0>。
+- **仍未验证的那一眼**：没有清掉任何 profile 的 localStorage 去"看"新装用户的首次外观，也没有重启维护者正在跑的实例。证据是首启用例（写了哪些键、值是多少）+ 生成器与 SKINS 块的同步门，**不是像素**。
+
+## [10.27.1] - 2026-10-27
+
+> **给 #110 一个能复算的静态坐标，并顺手纠正了提出这个想法的评审里三处未经实测的前提。** #110（M4 上 GPU >50%、双窗口卡死）挂了 8 天没有数据，而本仓库的规矩是"未实测不得定级"。这一版不假装能复现那台 Mac 的运行时刻，而是把**静态那一半**变成可复算的数字：新脚本 `scripts/compositor-audit.cjs` 逐处列出 `backdrop-filter`、模糊半径、渐变层与 rAF 循环（带行号），新门 `tests/compositor_budget.test.cjs` 把这些数字钉在**声明的天花板**上。合计 **229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 620→**627 全绿**。
+
+### 一、先量再改：评审给的三个数字里有两个是注释
+
+#123 的定位是对的（性能维度确实没有门），但它引用的静态证据是**把注释也算进去**的计数。实测（`npm run compositor:audit`，注释与代码分开计）：
+
+| 项 | #123 写的 | 实测（代码行） | 说明 |
+|---|---|---|---|
+| `backdrop-filter` | 40 | **6 条标准声明 + 6 条 `-webkit-` 孪生** | 41 是**出现次数**，其中 26 次在注释里；声明只有 12 行 |
+| `blur()` | 31 | **17 处**（13 处是声明与内联属性、2 处是壁纸行内样式、2 处是设置色板的预览对象） | 20 次出现里有 3 次在注释 |
+| `requestAnimationFrame` | 4 | **2 个调用点** | 另 2 次是 `typeof requestAnimationFrame === "function"` 的能力检测 |
+| radial-gradient | 「多层 300+ 字符」 | **40 处出现，分布在 16 行** | 这条**大体成立**：最长的一行 418 字符 |
+
+**并且评审的第 4 条前提是反的**：它写"低功耗目前只降透明度、不减 blur 层"，而代码里低功耗的规则是 `html[data-dsh-dream-skin-performance] * / *::before / *::after { backdrop-filter: none !important }`——**它关掉的正是全部模糊**，10.21.1 之后的那个地板（`MENU_LOWPOWER_FLOOR`）是为了解决"关掉磨砂后菜单变成塑料膜"的副作用。所以"把开关升级成 backdrop-filter 降级开关"这件事**已经做过了**，不需要再做一遍。
+
+### 二、改了什么
+
+- **`scripts/compositor-audit.cjs`（新）**：静态扫描 `lib/client.js`，分类输出 —— 注释**不计**、`-webkit-` 孪生单列、每条 `backdrop-filter` 带**行号 + 解析出的半径**（字面量 / `var()` 回退值 / `calc()` 各项之和，滑杆驱动的会标出来）、`radial-gradient` 出现次数、`requestAnimationFrame` **调用点**数、以及**行内 `style.filter` 模糊点**。`--json` 给门读，`--sheet <file>` 可审计任意保存下来的 CSS。
+- **一处必须记下来的自我纠错**：第一版审计**只读 CSS 声明**，于是报告"0 处 `filter: blur()`"——而壁纸那层**全屏模糊是 JS 写在行内样式上的**（`wallpaperEl.style.filter = blur(Npx)`，"模糊填充"时还有一层更厚的 bleed 光晕）。那是整个插件最贵的一次离屏合成，却被"只读样式表"的审计漏掉了。现在它作为独立类别计入，并且门要求这两处**都留在低功耗开关后面**（`readPerformanceMode()` 守卫）。
+- **`tests/compositor_budget.test.cjs`（新，7 条）**：预算表带理由（6 块面板 / 静态半径 ≤40px / 40 处渐变 / 2 个 rAF / 0 条 CSS `filter:` / 2 处行内模糊且都受低功耗守卫），外加"审计必须真读到东西"（解析器坏掉时全 0 不许当通过）、`-webkit-` 孪生配对（含"孪生比本体宽也算超预算"）、低功耗选择器必须覆盖 `*::before` / `*::after`、以及"注释不是声明"这条把评审那组数字的口径固定下来。
+- **README 8 份同步**：新增「🔬 合成器预算」一节，写明**能证明什么 / 不能证明什么**（声明的面 ≠ 此刻合成的面）、低功耗是用户手里唯一的开关、以及一份有用性能报告该带哪三样。并注明 `npm run compositor:audit` 要在**仓库里**跑——npm 包只带运行时。
+- **`package.json`**：新增 `compositor:audit` 脚本。
+- **#110 里去发了一条带数据的评论**（见 §四）。
+- **顺带把一条随环境变红的门修回绿，并留下证据**：发布前整套里 `tests/hashes.test.cjs` 的 A1 报 "successor rolled"——本机的**官方桌面壳在 2026-10-23 更新过**（`app.asar` 的 mtime 为证），三个 CSS module 的类名基名整批重掷（`aSus8q`→`DXuOLW`、`v1kfCW`→`F07MqG`、`RlGAzG`→`GRgSLq`）。**这不是本轮的改动引起的**（未改动的 HEAD `a97c8cc` 上同样红，已实测），但登记表必须跟着壳的新字节重推导——否则 `channelAbsent` 会继续拿一个过期基名当"已知继任者"。重推导后那条"无害"声明仍成立（新基名的声明块里没有 `background`）。npm 那半没动（宿主仍 `0.2.0-rc.1`）。
+
+### 三、门与账本
+
+- **回归门 627/627**（10.27.0 为 620），**质量审计 229/229**（217 调色 + 12 工艺，两池都不碰）：净 **+7** 全在新文件 `tests/compositor_budget.test.cjs`。
+- **变异 11 条腿逐条实跑并按字节复原**：M1 加第 7 块面板 ⇒ 计数腿红；M2 / M2b 把标准行 / `-webkit-` 孪生行的半径改成 56px ⇒ 天花板腿各自红（**孪生也评**，因为 Safari 画的就是孪生那一行）；M3 删掉低功耗的 `backdrop-filter: none` ⇒ 开关腿红；M4 让低功耗丢掉 `*::after` ⇒ 覆盖腿红；M5 删一条 `-webkit-` 孪生 ⇒ 配对腿红；M6 加一条 CSS `filter: blur()` ⇒ 预算腿红；M7 加第三个 rAF ⇒ 预算腿红；M8 加一处渐变 ⇒ 预算腿红；**M9 把壁纸模糊的低功耗守卫拆掉 ⇒ "行内模糊必须受守卫"那条红**；**M10 加第三处行内模糊 ⇒ 行内计数腿红**。每条都先断言"这次变异真的改了字节"，否则记作无效腿（第一版有 4 条静默空转，被这条断言抓出来重写）。
+- `repo:eol` 全部 LF；严格 `wash:check` 六组全绿。
+
+### 三·补、桌面壳换了一版构建，A1 的通道分叉登记表按壳自己的新字节重推了一遍
+
+发布前跑整套时，`tests/hashes.test.cjs` 的 A1 那条**红了**，而且红得正是它设计时要红的样子：
+
+```
+registry says skeleton/TodoPanel.module.css is drawn as aSus8q_*, re-derived [DXuOLW]
+  — the successor rolled and the excuse is now a stale copy
+```
+
+先归因：**这不是本轮的改动引起的**——在未改动的 HEAD（`a97c8cc`）上单独跑同一个文件，一样红。真正变的是本机那份**官方桌面壳**：`resources/app.asar` 的 mtime 是 **2026-10-23**，它把这三个 CSS module 的类名基名整批重掷了。于是按壳的**新字节**重推导（用 `scripts/lib/desktop-shell.cjs` 的 `moduleClassesInShell()` 现读，不是照抄门的抱怨）：
+
+| module | 旧基名（10.12.1/10.13.0 登记） | 新基名（2026-10-27 重推导） |
+|---|---|---|
+| `skeleton/TodoPanel.module.css` | `aSus8q` | **`DXuOLW`** |
+| `queue/QueueDock.module.css` | `v1kfCW` | **`F07MqG`** |
+| `skeleton/InputBar.module.css` | `RlGAzG` | **`GRgSLq`** |
+
+- `scripts/data/dead-hashes.cjs`：三个 `shellBase` 更新，`measuredAt` 改 2026-10-27，散文里点名的基名同步（`why` 里"同模块画成 …"是给读者的现读值，不是怀旧）。
+- **"无害"那条声明在新基名上复核过**：它在壳上成立的条件是"这条规则的声明块不声明 `background`"——新推导出的 `GRgSLq_*`（写通配形式而不是具体后缀，见本节末那条）声明块实测是 `padding / flex-direction / align-items / display`，没有 `background`，所以"清掉的是不存在的东西"仍然成立。
+- 两处注释里点名的旧基名（`lib/client.js` 与 `scripts/lib/desktop-shell.cjs`）同轮改正；合成世界夹具（`tests/hashes.test.cjs` 的 `syntheticWorld()`、`tests/host.frosthooks.test.cjs` 的壳假体）跟着换成新基名——它们是"形状与登记表一致"的假世界，登记表变了它们必须跟着变。
+- **npm 那半没有动**：本机宿主仍是 `0.2.0-rc.1`，`lXshSW` / `_7yHdaG` / `uV2eYG` 依旧在场（门里"npm 半边必须真的画着这枚哈希"那条照跑照过）。变的只有壳那一列。
+- 历史条目（本文件 10.12.1/10.13.0 两段、`docs/release-notes.md`）**不动**：它们记录的是当时读到的字节。
+- **本节里的类名一律写 `_*` 形式，不写具体后缀——这不是排版习惯，是一个门逼出来的写法**：`CHANGELOG.md` **也是** `#92` 哈希字面量扫描的目标，而那份冻结语料（`scripts/data/host-token-census.json`）只含 **npm 侧**（CI 上没有官方壳可以读）。写成「基名 + 下划线 + **具体后缀**」这种 token，等于让仓库在正文里断言一枚 CI 语料里查不到的类名，门会当场红（本轮就红了一次，CI 与本地同时；本段自己第一稿也这么写了，被同一个门当场抓出来，改成现在这句）。历史的 10.12.1/10.13.0 两段当初正是用 `_*` 形式避开的，此处沿用它的形状而不是发明新写法。
+
+
+### 四、未验证与边界（照实说）
+
+- **这条审计证明不了 #110。** 它数的是"声明了几块面板"，不是"那台 M4 上此刻合成几块"——后者取决于窗口数、外接屏、驱动与挂了哪些面板。**本机没有 macOS**，所以运行时刻那一半只能靠报告者回填。
+- **并行跑整套时有一条假红（本轮实遇两次，同一腿）**：`tests/client.smoke.test.cjs` 的 "folder rotation: saving a folder reaches the host before the listing is asked…" 在整套并行跑时红过两次（131 ms、217 ms 即失败），而**同文件单跑 187/187 全绿、紧接着重跑整套也全绿**。这不是本轮的改动（该用例走的是本地 HTTP 夹具与去抖落盘），但它是**已知的不稳定点**：判它红之前先单跑该文件。根治（例如把固定的 `sleep(60)` 换成对夹具的等收敛轮询）留给单独一轮，不混进这一轮的语义里。
+- **预算的第一档是"今天的数"**：6 / 40px / 40 / 2 / 0 / 2 都是现测值，改大要在 diff 里写理由。它们不是"经验最优值"，只是"不许悄悄变差"。
+- **"同时活跃 ≤2 层"这个目标没有采纳**：#123 想要的那条是运行时刻属性，静态扫描无法判定它；门里写的是**声明数**并把这个区别挂在输出和文档里，而不是把一条无法判定的判据写成绿。
+- **按皮肤分列也只做到"按面分列"**：8 套皮肤共用同一套规则（差异在 token 值与透明度，不在 blur 规则），所以"逐皮肤 blur 半径表"会得到 8 行相同的数字。表的列是"面"（宿主提问卡 / 待办坞 / 我方模态 / 输入框 / 液态玻璃），不是皮肤。
+
+## [10.27.0] - 2026-10-27
+
+> **npm 发布包瘦身：随包文档撤出发布包，25→14 个文件、解包 1.11→0.59 MiB（-47%）；同时把 README 在 npm 页面上的相对链接死链改成 GitHub 绝对 URL，并新增一条通用门守住它。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺），全套 `npm test` 617→**620 全绿**（Windows 上 1 条 chmod 用例按预期跳过）。
+
+### 一、改了什么
+
+- **`package.json` 的 `files` 白名单**删去 5 个条目（11 个文件：`docs/i18n`、`docs/desktop-support.md`、`docs/publishing-to-npm.md`、`docs/design-philosophy.md`、`docs/computed-style-gate-in-ci.md`），仓库里一字不丢。保留 `locale/`、`icon.svg`、`lib/`、`docs/examples`、`docs/themes-spec.md` 与 DSH-Store 存证（存证由 `tests/client.audit_surface.test.cjs` 钉住，不能移）。
+- **README**：语言开关（7 种）、`desktop-support`、`publishing-to-npm`、`release-notes`、`case-study`、`CHANGELOG`、`CONTRIBUTING`、`CODE_OF_CONDUCT`、`SECURITY`、`wallpapers/` 的相对链接改为 GitHub 绝对 URL；指向随包文件（`themes-spec`、`examples`、`evidence`）的链接保持相对。
+- **新门** `tests/package.links.test.cjs`：随包 markdown 里的每个相对链接，必须解析到 `files` 覆盖的路径或 npm 总是发布的文件（`package.json` / `README` / `LICENSE`），否则点名红；带变异腿与「解析相对于文档所在目录」的对照。
+
+### 二、我这一轮自己验证了什么
+
+- `npm pack --dry-run`：14 个文件、618,633 字节（改前 25 个、1,164,441 字节）；压缩包 412.4 KiB → 195.6 KiB（-52.6%）。
+- 新门反向腿：把相对目标指到未随包的 `docs/desktop-support.md` 必须红；绝对 URL 与随包目标必须绿；`docs/themes-spec.md` 里的 `./examples/...` 必须按文档目录解析到 `docs/examples/...`。
+- 三处措辞随事实修正：`tests/host.persistence.test.cjs` 不再声称 `desktop-support.md`「随包」；Store 存证里对 publish runbook 的引用标明是仓库文件。
+
+### 三、诚实边界
+
+- **这条门只覆盖「相对链接是否可达」**：绝对 URL 是否真的能打开、外部仓库是否改名，都不在检查范围内。
+- **瘦身收益按压缩包计**：412.4 KiB → 195.6 KiB（-52.6%），安装下载明显变小；本版同时让「安装包不带维护者文档」成为一条被守住的规则。
+- **`docs/` 的 GitHub 阅读路径不变**：撤出的只是 npm tarball 里的副本。
+
+## [10.26.1] - 2026-10-26
+
+> **本地文件夹图源现在会往下读三层子文件夹，并按「目录名字」把一个人的、或一个主题的照片先播完再进下一个**（#121，@lisihao）。质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 610→**617 全绿**（Windows 上 1 条 chmod 用例按预期跳过）。
+
+### 一、改了什么
+
+- **列表**：`folder-list` 除文件夹自己这一层的图片，还列出往下最多三层**真实**子文件夹里的图片，每条的 `name` 是 `/` 分隔的相对路径（`Anna/Beach/sea.png`）。顺序是「先文件夹自己的图，再按名字逐个子文件夹，子文件夹内同样先图后更深一层」——所以 `sequential` 会把一个文件夹播完再进下一个。隐藏文件夹、软链接目录、读不了的子文件夹都不进入（最后一种只跳过、不失败）；最多读 500 个目录，超过时 `truncated: true`；2000 条上限不变。
+- **取图**：`GET /dream-skin/api/folder/file?name=…` 接受同样形状的相对路径（最多三层目录 + 文件名）。**列表与取图共用一条段规则**（`isFolderSegment`）：每段非空、不以点开头、不含反斜杠与控制字符。途经的每一级目录都用 `lstat` 确认是真实目录，软链接目录与列表一样被拒；最后一级仍用 `O_NOFOLLOW` 打开；所有拒绝仍是无正文 404。
+- **客户端**：链接门按同一规则放行编码后的 `%2F`；「按顺序」在文件夹图源下显示为「按目录名字」，模式值仍是 `sequential`（没有新模式、新设置、新存储键）；8 种语言各 +1 条文案，文件夹提示改为说明子文件夹规则。
+
+### 二、我这一轮自己验证了什么
+
+- 干净检出跑整套：**617 / 616 pass / 0 fail / 1 skipped**（skip 是 Windows 上 chmod 锁目录那条）。
+- **Windows junction 实测**：目录联接（`mklink /J` 那一类，OneDrive/开发工具目录里很常见）在 `readdir(..., {withFileTypes:true})` 里报告为 `isSymbolicLink=true / isDirectory=false`，`lstat` 同样；因此列表跳过它、`GET Escape/secret.png` 返回无体 404。**「出不了文件夹」这条不变式在 Windows 上也成立**，不只是 CI 的 Linux 上。
+- 贡献者的用例把我上一版加的那条不变式原样保留，并往子路径方向补：`Bella/IMG_2340.JPG` 与 `DSC_0001.jpg`（相机命名）、`../`、`./`、绝对路径、`//`、反斜杠、软链子目录、隐藏子目录、第四层拒绝、目录数上限——每条拒绝都配"合法邻居仍然 200"的反向腿。
+
+### 三、诚实边界
+
+- **客户端链接上限 700 字符**：一个名字如果编码后的链接超过它，就不会进入轮换（其余照常）。这条是**有意行为并有专门用例钉住**（`八` 重复 80 次那种名字），不是静默失败；要放开得同时算存储代价，留到以后单独谈。
+- **目录与文件之间的时间窗没有关死**：每一级目录是"先 `lstat` 再拼路径"，只有最后一级的打开用了 `O_NOFOLLOW`。Node 没有逐级 `openat`，所以"检查后、打开前把某个中间目录换成软链"这个窗口在理论上仍在——威胁模型是"插件不该越出用户选的文件夹"，而要利用它需要能写那个文件夹（那已经能直接放图进去）。记在这里，免得以后有人把注释当成保证。
+- 第四层不列不服务（按设计），`truncated` 只在目录数超限时置真。
+
+## [10.26.0] - 2026-10-26
+
+> **三笔已经合入主干、但一直没发版的功能一次发出（本地文件夹图源、竖图平铺、壁纸取景），外加一条宿主侧不变式：「列表说出来的每个文件名，都必须真的能被服务」。** 质量审计：**229 项质量门全过**（217 调色 + 12 工艺，两池都不碰），全套 `npm test` 609→**610 全绿**。
+
+### 一、这一版发的是什么
+
+三笔在此之前已合入 `main`、未发布：
+
+1. **本地文件夹图源**（#114，@lisihao，issue #61）。壁纸轮换除了链接列表，还可以指向一个本地目录（绝对路径或 `~/`），在文件夹**这一层**的图片之间按顺序或随机切换；开关、间隔、「立即换下一张」与链接列表共用，之后放进文件夹的照片自动加入。浏览器读不了本地目录，所以由宿主半边提供两个入口：`POST {"method":"folder-list"}` 列出、`GET /dream-skin/api/folder/file?name=…` 取图。安全面逐条：目录**只**从持久化设置读（请求里的 `folder=` / `dir=` / `root=` 一律忽略）、`name` 只接受裸文件名（无分隔符、控制字符、前导点）、`lstat` 判普通文件所以软链一律不列不服务、`O_NOFOLLOW` 关掉检查与打开之间的窗口、**不提供 SVG**（同源直接打开会执行脚本）、拒绝统一无体 404（不能用来探测路径）、响应带 `nosniff` + `content-security-policy: sandbox; default-src 'none'`、单文件夹上限 2000 张 / 单图 40 MiB、全程异步 fs（不阻塞同一进程里服务会话的宿主）。
+2. **竖图平铺**（#120，@lisihao）。竖图在横屏窗口里，「完整显示」与「模糊填充」两档不再左右各留一大块空白：检测到高大于宽时按满高居中放一份、向两侧并排重复，铺满后不再挂模糊渗色层。「裁剪填满」、渐变与横图的表现不变，也没有新增设置项。
+3. **壁纸取景**（#108，@HuiExcalibur）。视口偏移 + 缩放：用 `calc(50% ± Nvw)` 而不是 `background-position` 百分比（后者被「容器 − 图片」的差值拽住，观感不是线性），缩放钳在 50–300%；换图 / 换填充模式归位，低功耗模式下不重建 bleed 层，取景只重绘不触碰布局。**默认不改变任何人的外观**：偏移为 0 时输出的 CSS 与改动前等价。
+
+### 二、本版新增的那条门
+
+`tests/host.folder.test.cjs` 新增 **1 条不变式**：**`folder-list` 返回的每一个名字，`folder/file` 都必须 200，且服务出去的字节数等于列表里报的 `size`。**
+
+为什么不是"再补一个例子"：#114 的第一版里，列表与服务是两套各自写的谓词，服务的拒绝式是 `/[\\/\^@-\^_]/`——其中 `@-\^` 是 **0x40–0x5E 的闭区间**，把 `[ \ ] ^` 和**全部 26 个大写字母**一起挡了，类里还单独列了 `_`。于是 `IMG_2340.JPG`、`dsc_0012.png`、`Screenshot …`（相机、手机、截图工具的主流命名）**列得出来、取不到**，用户在文件夹图源里看到的是一张张空白图。当时 17 条拒绝用例全绿，因为 fixture 里的"合法名字"全是小写无下划线——拒绝面测得再全，也不证明合法面能跑。
+
+这条门把两个谓词绑成一条契约，并且**在循环前用 `deepEqual` 钉住 8 个真实命名一个不少地进了列表**：没有这一步，"每个列出的名字都能被服务"会被空列表白白满足。**反向破坏**：把拒绝式改回 `@-\^_` 那一版 ⇒ 该用例点名翻红（`is LISTED but not served`），恢复后 11/11 绿。
+
+### 三、账本更正
+
+README 的当前版本块上一轮写着「10.23.0 发布时为 575」，**实测 10.23.0 发布是 571**（`docs/release-notes.md` 的 10.23.0 条与 npm 上的 10.23.0 包一致）。571 + 文件夹 21 + 平铺 4 + 取景 13 = **609**，与合并后的实数吻合，所以 575 是手抄错。本版按 571 更正，这一条记在这里而不是悄悄改掉。
+
+### 四、诚实边界
+
+- **文件夹图源是本插件第一次让宿主读用户指定的目录。** 上面那些约束就是它的全部边界：不递归、不出文件夹、不服务 SVG / HEIC、软链不列不服务。它仍然是一个"用户主动指定一个目录"的能力，不是一个通用文件服务。
+- 取景的 `transform: scale()` 会同时放大壁纸的模糊半径——README 已写明按可接受处理（取景本来就是重新构图）。
+- 竖图平铺 × 取景的交汇有一条专门的用例（平铺不替 `fit` 决定尺寸、取景重绘不改变重复布局），但**真浏览器里的观感**没有读数，只有结构断言。
+- 质量审计 229/229 是既有池子的数：本版没有新增调色 / 工艺检查项，也没有改任何 token。
+- 三笔功能的作者各自附了证据与反向破坏记录（`docs/evidence/`）；本轮新增的那条不变式是本仓库对 #114 评审时的遗留要求，不是功能作者的责任。
 
 ## [10.23.0] - 2026-10-23
 
@@ -195,15 +686,6 @@ DSH Desktop 自 `0.2.1-rc.2` 起移除了 `webRuntime` 服务，把信任主机�
 - **桌面 profile 仍 `^10.12.1`**（有意落后，见记忆库 `project-host-env-020rc1.md`）。
 - **判"发出去了没有"只看 packument 的 `time`**：读侧延迟仍是十次里九次的常态，回执后同一次读取即到位属例外。
 - **评审三十九种自纠形状**：本轮新增一种——"降级链的优先级写反了会怎样"（把 webRuntime 放在 webStartup 前面 ⇒ 在 0.2.1 上读到 undefined，环回仍通但配置授权失效，实测翻红一条新用例）。
-
-## [10.16.1] - 2026-10-16
-
-> dev-portable integration: upstream 10.16.0 plus the still-required webStartup trust fix for DSH 0.2.1-alpha.4. Local Linux npm suite and Cordis activation verified; native Windows Portable/profile load remains untested. 质量审计 **229 项质量门全过**（217 调色 + 12 工艺）。
-
-### 一、合并与兼容
-
-- Keep the host persistence route on webServer and read optional webStartup via ctx.get; never require retired webRuntime. Unknown service falls back to loopback-only.
-- Synchronize package, lockfile, and browser build version; add the trust regression and update declared suite counts.
 
 ## [10.16.0] - 2026-10-16
 

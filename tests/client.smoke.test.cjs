@@ -1263,11 +1263,21 @@ test('all locale dictionaries are complete and keep placeholders', () => {
 	// hold is (a) all eight dictionaries are identical, (b) every key the code looks up
 	// exists, and (c) every key that exists is reachable — either literally, or through
 	// one of the two dynamic families below (skin.<id> / material.<id>[.desc]).
-	const literalUses = new Set([...src.matchAll(/\b(?:t|localeT)\(\s*"([a-zA-Z0-9.]+)"/g)].map((m) => m[1]));
+	// A call can also build its key from a literal PREFIX plus a value (W7a's material
+	// chips do: t("material." + preset.id)), and the prefix alone is not a key. Trailing
+	// dots are dropped here and the finished keys are covered by DYNAMIC_FAMILIES below —
+	// otherwise every derived lookup would be reported as "code looks up 'material.'".
+	const literalUses = new Set([...src.matchAll(/\b(?:t|localeT)\(\s*"([a-zA-Z0-9.]+)"/g)]
+		.map((m) => m[1]).filter((key) => !key.endsWith('.')));
 	const DYNAMIC_FAMILIES = [
 		{ prefix: 'skin.', ids: SHIPPED_SKINS.map((s) => s.id) },
 		{ prefix: 'material.', ids: ['frosted', 'liquid'] },
-		{ prefix: 'material.', ids: ['frosted', 'liquid'], suffix: '.desc' }
+		{ prefix: 'material.', ids: ['frosted', 'liquid'], suffix: '.desc' },
+		// FOLDER_ERROR_KEYS maps each host error code to one of these (the code picks the key at run time).
+		{ prefix: 'bg2.rotationFolder', ids: ['Unset', 'NotAbsolute', 'Missing', 'NotDirectory', 'Unreadable', 'HostDown'] },
+		// m06450: openFolderPicker reports a host with no chooser by STORING this key — the row renders
+		// every hint through t(formHint) — so it is reached at run time and never as a literal t("…").
+		{ prefix: 'bg2.dir', ids: ['Unsupported'] }
 	];
 	const reachable = (key) => {
 		if (literalUses.has(key)) return true;
@@ -2121,8 +2131,18 @@ test('liquid-glass material CSS is injected on leaf cards only (no fixed-modal a
 	const ctx = makeApplyContext(h);
 	assert.doesNotThrow(() => e.apply(ctx), 'apply injects liquid-glass CSS without throwing');
 
-	assert.ok(appended && appended.textContent, 'a material <style> node was appended');
-	const css = appended.textContent;
+	// m06923: apply() injects a SECOND sheet now (the settings <select> list styling),
+	// so "last appended" is no longer the material sheet — locate it by the id it owns.
+	const materialSheet = headChildren.find((el) => el && String(el.id || '') === 'dsh-dream-skin:material:liquid-glass');
+	assert.ok(materialSheet && materialSheet.textContent, 'a material <style> node was appended');
+	const css = materialSheet.textContent;
+	// The <select> list is centred from its own sheet (m06923 / user: options were
+	// left-aligned and every inline attempt was ignored — ::picker() is a pseudo-element).
+	const selectSheet = headChildren.find((el) => el && String(el.id || '') === 'dsh-dream-skin-select');
+	assert.ok(selectSheet && selectSheet.textContent, 'the select list sheet is injected with apply()');
+	assert.ok(selectSheet.textContent.includes('::picker(select)'), 'the picker pseudo-element is addressed from the sheet');
+	assert.ok(selectSheet.textContent.includes('option::checkmark'), 'the empty check column is dropped so the option text centres');
+	assert.ok(selectSheet.textContent.includes('justify-content: center'), 'the option box centres its label');
 	assert.ok(css.includes('backdrop-filter'), 'uses backdrop-filter');
 	// The inline-warning card keeps the material blur — it hosts no fixed
 	// popover, so backdrop-filter cannot trap anything there.
@@ -2521,7 +2541,7 @@ test('10.5.0: the settings-nav icon hook is idempotent and self-reports through 
 	const foreignMarked = [];
 	const themeShopMarked = [];
 	// Labels measured live on host 0.2.0-rc.1: OUR row is the section WE register, with
-	// `label: "Theme / 外观"` — a string this repo declares. The bare 「皮肤」 row
+	// `label: "个性化皮肤"` — a string this repo declares. The bare 「皮肤」 row
 	// belongs to a THIRD-PARTY plugin (@linxin666/dsh-client-ui-skin-center), and marking
 	// it was the L1 walk-on: our palette over somebody else's icon. `Theme Shop` is the
 	// T7 walk-on: a plain substring test for "Theme" painted it even though this repo
@@ -2529,7 +2549,7 @@ test('10.5.0: the settings-nav icon hook is idempotent and self-reports through 
 	const buttons = [
 		{ textContent: '常规', setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; } },
 		{
-			textContent: 'Theme / 外观',
+			textContent: '个性化皮肤',
 			setAttribute(k, v) { this[k] = v; if (k === 'data-dsh-dream-skin-nav') marked.push(this); },
 			removeAttribute(k) { if (k === 'data-dsh-dream-skin-nav') { const i = marked.indexOf(this); if (i >= 0) marked.splice(i, 1); } delete this[k]; }
 		},
@@ -2583,7 +2603,7 @@ test('10.5.0: the settings-nav icon hook is idempotent and self-reports through 
 	assert.equal(liveSheets().length, 1, 'one icon sheet on the first evaluation');
 	assert.equal(navObservers.count, 1, 'one body observer on the first evaluation');
 	assert.equal(marked.length, 1, 'exactly one nav row is marked');
-	assert.equal(marked[0] && marked[0].textContent, 'Theme / 外观', 'and the row we marked is the section WE registered');
+	assert.equal(marked[0] && marked[0].textContent, '个性化皮肤', 'and the row we marked is the section WE registered');
 	assert.deepEqual(foreignMarked.map((b) => b.textContent), [], 'the third-party 皮肤 row is not marked');
 	assert.deepEqual(themeShopMarked.map((b) => b.textContent), [], 'T7: a `Theme Shop` row sharing a word with our label is not marked either');
 	const nav = h.window.__DSH_DREAM_SKIN_NAV__;
@@ -2651,7 +2671,7 @@ test('10.5.0: the nav hook stays live when the window gets no animation frames',
 	// __DSH_DREAM_SKIN_NAV__ cannot tell idle from dead. The timer below is what
 	// keeps the hook honest; this case pins it by never firing the frame.
 	const buttons = [{
-		textContent: 'Theme / 外观',
+		textContent: '个性化皮肤',
 		setAttribute(k, v) { this[k] = v; },
 		removeAttribute(k) { delete this[k]; }
 	}];
@@ -2703,9 +2723,9 @@ test('10.5.0: the nav hook stays live when the window gets no animation frames',
 		'adoption is not a no-op: the adopted sheet carries the marker CSS');
 	assert.equal(h.window.__DSH_DREAM_SKIN_NAV__.sheets, 1, 'and the self-report counts the one real sheet');
 
-	// A second "Theme / 外观" button appears while no frame will ever arrive.
+	// A second "个性化皮肤" button appears while no frame will ever arrive.
 	buttons.push({
-		textContent: 'Theme / 外观',
+		textContent: '个性化皮肤',
 		setAttribute(k, v) { this[k] = v; },
 		removeAttribute(k) { delete this[k]; }
 	});
@@ -2730,7 +2750,7 @@ test('10.5.0: a nav hook that ran before <body> existed arms itself on DOMConten
 	const observers = [];
 	const listeners = [];
 	const buttons = [
-		{ textContent: 'Theme / 外观', setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; } }
+		{ textContent: '个性化皮肤', setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; } }
 	];
 	const SHEET = 'dsh-dream-skin-nav-icon';
 	const doc = {
@@ -2764,7 +2784,7 @@ test('10.5.0: a nav hook that ran before <body> existed arms itself on DOMConten
 	listeners[0].fn();
 	assert.equal(observers.length, 1, 'the deferred arm installs the body observer');
 	assert.equal(h.window.__DSH_DREAM_SKIN_NAV__.armed, true, 'only now does the report say the hook is live');
-	assert.equal(h.window.__DSH_DREAM_SKIN_NAV__.marked, 1, 'the pending "Theme / 外观" button gets marked on the arm pass');
+	assert.equal(h.window.__DSH_DREAM_SKIN_NAV__.marked, 1, 'the pending "个性化皮肤" button gets marked on the arm pass');
 
 	// A second copy on the now-armed page must not double-observe.
 	h.rerun();
@@ -2781,7 +2801,7 @@ test('10.5.0: a nav hook that ran before <body> existed arms itself on DOMConten
 function makeNavHookDoc(SHEET) {
 	const marked = [];
 	const buttons = [{
-		textContent: 'Theme / 外观',
+		textContent: '个性化皮肤',
 		// Presence tracker, faithful to setAttribute semantics: setting the same
 		// attribute on an already-marked row does not duplicate anything. (An
 		// unconditional push here would grow with every sync pass and make
@@ -2989,14 +3009,16 @@ test('issue #55: the material sheet un-shadows --dsw-specific-sidebar-fill on th
 	// token and it is a plain, non-important class rule. The fix must re-inherit
 	// the token for that subtree in a way that outranks it, and must stay inert
 	// on plain DSH Web.
-	let appended = null;
+	// The select sheet is injected right after the material sheet, so append order no
+	// longer names the sheet under test: find it by its own rule set.
+	const appended = [];
 	const documentMock = {
 		body: { contains: () => false, getAttribute: () => null },
 		head: {
 			children: [],
 			contains() { return false; },
-			appendChild(el) { appended = el; },
-			append() { appended = el; }
+			appendChild(el) { appended.push(el); },
+			append() { appended.push(el); }
 		},
 		createElement() { return { style: {}, dataset: {}, textContent: '', remove() {} }; },
 		createTextNode: () => ({}),
@@ -3006,7 +3028,9 @@ test('issue #55: the material sheet un-shadows --dsw-specific-sidebar-fill on th
 	const h = buildSandbox({ document: documentMock });
 	const e = h.factory(makeRequire(makeRuntime().RT));
 	assert.doesNotThrow(() => e.apply(makeApplyContext(h)));
-	const css = appended.textContent;
+	const sheet = appended.find((el) => String(el.textContent || '').includes('--dsh-dream-skin-modal-fill'));
+	assert.ok(sheet, 'the material sheet was injected');
+	const css = sheet.textContent;
 
 	const rule = css.match(/\.dshDesktopSidebarSurface\s*\{[^}]*\}/);
 	assert.ok(rule, 'the shell sidebar surface is targeted by the material sheet');
@@ -3029,13 +3053,13 @@ test('issue #99: under a wash the desktop shell sidebar underlay stops eating th
 	// regression we caused. The reporter's own words are "窗口模式为增强模式下，侧边栏无法
 	// 调整不透明度" — the official sidebar inside does obey the slider, but what shows
 	// through it is the shell's layer-1, never the wallpaper.
-	let appended = null;
+	const appended = [];
 	const documentMock = {
 		body: { contains: () => false, getAttribute: () => null },
 		head: {
 			children: [],
 			contains() { return false; },
-			appendChild(el) { appended = el; }
+			appendChild(el) { appended.push(el); }
 		},
 		createElement() { return { style: {}, dataset: {}, textContent: '', remove() {} }; },
 		createTextNode: () => ({}),
@@ -3045,7 +3069,9 @@ test('issue #99: under a wash the desktop shell sidebar underlay stops eating th
 	const h = buildSandbox({ document: documentMock });
 	const e = h.factory(makeRequire(makeRuntime().RT));
 	assert.doesNotThrow(() => e.apply(makeApplyContext(h)));
-	const css = appended.textContent;
+	const sheet = appended.find((el) => String(el.textContent || '').includes('--dsh-dream-skin-modal-fill'));
+	assert.ok(sheet, 'the material sheet was injected');
+	const css = sheet.textContent;
 
 	const tokenRule = css.match(/\.dshDesktopSidebarSurface\s*\{[^}]*\}/);
 	assert.ok(tokenRule && /--dsw-specific-sidebar-fill:\s*inherit\s*!important/.test(tokenRule[0]),
@@ -3141,9 +3167,17 @@ test('issue #55: the sidebar transparency slider is wired end to end', () => {
 	// 4) Upgrade path — a profile that predates BOTH keys (the case the review
 	//    flagged): absence must resolve to the author's shipped look, i.e. the
 	//    SAME numbers the factory seed writes, or the two readers drift again.
+	//    10.28.0 moved that look to "linked at 40%", so this leg asserts the
+	//    INVARIANT (bare == the explicitly seeded shipped values) instead of one
+	//    hardcoded colour, and separately that the link half is load-bearing.
+	const shipped = makeCase({
+		seed: { 'dsh-dream-skin:sidebar-link': '1', 'dsh-dream-skin:sidebar-opacity': '0.4' }
+	});
 	const bare = makeCase({ seed: {} });
-	assert.equal(bare.last().light, 'rgba(246, 233, 239, 0.28)',
-		'missing sidebar keys fall back to the shipped look (0.28, unlinked)');
+	assert.equal(bare.last().light, shipped.last().light,
+		'missing sidebar keys fall back to exactly what the factory seed writes (linked, 0.4)');
+	assert.notEqual(bare.last().light, 'rgba(246, 233, 239, 0.4)',
+		'and NOT to the unlinked token at the same alpha — otherwise the link half is not part of the shipped look');
 
 	// 5) No wallpaper wash at all: the sidebar fill is not overridden, so the
 	//    slider cannot change anything — and it must therefore NOT silently
@@ -3493,19 +3527,23 @@ test('issue #100 (adjudication R2): a wash flip re-renders BOTH opacity rows, no
 });
 
 test('issue #100: the slider says so when the floor is holding it (marker wired, 8 languages)', () => {
-	// String-level ON PURPOSE, and labelled as such: the marker lives in a JSX `format`
-	// closure that this sandbox cannot render, so what can be pinned here is that the branch
-	// exists, that it reads the SAME two facts the floor reads (the wash state and the floor
-	// constant — not a copied number), that a plain form still exists for the unclamped range,
-	// and that every shipped dictionary carries the key it prints. The visual behaviour needs a
-	// real page and is recorded as unverified in docs/desktop-support.md.
+	// String-level ON PURPOSE, and labelled as such: the marker lives in a JSX prop that this
+	// sandbox cannot render, so what can be pinned here is that the branch exists, that it reads
+	// the SAME two facts the floor reads (the wash state and the floor constant — not a copied
+	// number), that the value cell still prints a plain percentage (m01584: the marker is a note
+	// under the track, not a suffix on the number — it used to be the suffix and squeezed the
+	// row), and that every shipped dictionary carries the key it prints. The visual behaviour
+	// needs a real page and is recorded as unverified in docs/desktop-support.md.
 	const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8');
-	const branch = src.match(/format:\s*\(v\)\s*=>\s*\(([\s\S]{0,300}?)\)\s*,\n\s*onChange:\s*\(v\)\s*=>\s*setModalOpacity/);
-	assert.ok(branch, 'the modal slider must still carry its own format branch');
-	assert.match(branch[1], /washActive/, 'the marker is gated on the wash state, like the floor itself');
-	assert.match(branch[1], /DIALOG_ALPHA_FLOOR/, 'and on the floor constant — not on a literal 0.92');
-	assert.match(branch[1], /modal\.floorMark/, 'and it prints the translated marker');
-	assert.match(branch[1], /`\$\{v\}%`/, 'a plain form still exists for the unclamped range (the marker is conditional, not a suffix)');
+	const at = src.indexOf('label: t("modal.title")');
+	assert.ok(at !== -1, 'the modal slider is still where it was');
+	const branch = [src.slice(at, at + 1200)];
+	assert.match(branch[0], /format:\s*\(v\)\s*=>\s*`\$\{v\}%`/, 'the value cell prints the bare percentage again');
+	assert.doesNotMatch(branch[0], /% · /, 'and no longer glues the marker onto it');
+	assert.match(branch[0], /note:\s*washActive/, 'the marker is a note gated on the wash state, like the floor itself');
+	assert.match(branch[0], /DIALOG_ALPHA_FLOOR/, 'and on the floor constant — not on a literal 0.92');
+	assert.match(branch[0], /modal\.floorMark/, 'and it prints the translated marker');
+	assert.match(branch[0], /: null/, 'with no note at all while nothing is holding the slider');
 	for (const lang of ['zh', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'ru']) {
 		const at = src.indexOf(`const ${lang} = {`);
 		assert.ok(at !== -1, `${lang} dictionary`);
@@ -4099,6 +4137,14 @@ test('round-6: first launch applies factory defaults (shipped look)', async () =
 	assert.equal(h.localStorage.getItem('dsh-dream-skin:material-preset'), 'frosted', 'factory material applied (frosted IS the shipped look, blue-team B5)');
 	assert.equal(h.localStorage.getItem('dsh-dream-skin:wallpaper-refresh'), '{"on":0,"hours":24}', 'factory refresh schedule OFF (blue-team B7: third-party polling is opt-in)');
 	assert.equal(h.localStorage.getItem('dsh-dream-skin:wallpaper-fit'), 'cover', 'factory fill mode is part of the shipped look record');
+	// 10.28.0: the shipped look's sidebar half lives in the SHARED table, so the
+	// seed is the one place that shows both keys landing on a fresh profile.
+	// Literals on purpose: these are the declared 10.28.0 numbers, not a
+	// re-derivation out of the bundle (which would make the pin blind).
+	assert.equal(h.localStorage.getItem('dsh-dream-skin:sidebar-opacity'), '0.4',
+		'factory sidebar opacity applied');
+	assert.equal(h.localStorage.getItem('dsh-dream-skin:sidebar-link'), '1',
+		'factory sidebar link applied (linked = follow the wallpaper)');
 	assert.equal(h.localStorage.getItem('dsh-dream-skin:factory-applied'), '1', 'one-shot marker stamped');
 });
 
@@ -5862,6 +5908,148 @@ test('issue #61 (blur fill): the bleed layer paints BEHIND the image and detache
 	assert.equal(g.bleeds().length, 0, 'clearing the wallpaper tears the bleed layer down too');
 });
 
+// ── portrait wallpapers tile side by side under contain / blur ──────────────
+// A portrait photo on a landscape window left two wide empty bands in the
+// contain and blur modes. It now repeats horizontally at full height. The
+// orientation comes from an Image probe, so these cases settle the probe by hand.
+
+/** Image stub whose probes stay pending until the test loads them with a size. */
+function mkShapeImage(probes) {
+	return function () {
+		const self = this;
+		this.onload = null;
+		this.onerror = null;
+		this.naturalWidth = 0;
+		this.naturalHeight = 0;
+		let src = '';
+		Object.defineProperty(this, 'src', {
+			get: () => src,
+			set: (v) => {
+				src = v;
+				probes.push({ url: v, load: (w, h) => { self.naturalWidth = w; self.naturalHeight = h; if (self.onload) self.onload(); } });
+			}
+		});
+	};
+}
+const loadProbes = (probes, w, h) => { for (const p of probes.splice(0)) p.load(w, h); };
+
+function startShaped(seed) {
+	const g = mkWallpaperDoc();
+	const probes = [];
+	const h = buildSandbox({ document: g.doc, Image: mkShapeImage(probes), seed });
+	const e = h.factory(makeRequire(makeRuntime().RT));
+	e.apply(makeApplyContext(h, { captureActions: true }));
+	return { g, h, probes, adv: h.actionBags['dream-skin-wallpaper-advanced'] };
+}
+const TALL_SEED = {
+	'dsh-dream-skin:wallpaper-kind': 'url',
+	'dsh-dream-skin:wallpaper-url': 'https://cdn.example.com/tall.jpg',
+	'dsh-dream-skin:wallpaper-follows-skin': '0',
+	[FIT_KEY]: 'blur'
+};
+
+test('portrait tile: a portrait image repeats at full height under blur and contain, never under cover', () => {
+	const { g, probes, adv } = startShaped(TALL_SEED);
+	assert.equal(probes.length, 1, 'the blur render probes the image once');
+	assert.equal(g.main().style.backgroundImage, `url("${probes[0].url}")`, 'the probe loads the exact URL the layer renders');
+	assert.equal(g.main().style.backgroundSize, 'contain', 'until the probe answers, the old contain look stays');
+	assert.equal(g.bleeds().length, 1, 'and so does the bleed');
+
+	loadProbes(probes, 600, 1200);
+	assert.equal(g.main().style.backgroundSize, 'auto 100%', 'portrait: each copy is full height');
+	assert.equal(g.main().style.backgroundRepeat, 'repeat-x', 'portrait: copies sit side by side');
+	assert.equal(g.bleeds().length, 0, 'the tiles fill the window, so the bleed layer goes');
+
+	adv.setFit('cover');
+	assert.equal(g.main().style.backgroundSize, 'cover', 'cover keeps its single cropped copy');
+	assert.equal(g.main().style.backgroundRepeat, 'no-repeat', 'cover does not tile');
+
+	adv.setFit('contain');
+	assert.equal(probes.length, 0, 'the same image is not probed again');
+	assert.equal(g.main().style.backgroundSize, 'auto 100%', 'contain tiles the portrait image too');
+	assert.equal(g.main().style.backgroundRepeat, 'repeat-x');
+
+	adv.setUrl('https://cdn.example.com/wide.jpg');
+	assert.equal(g.main().style.backgroundRepeat, 'no-repeat', 'a new image starts untiled, not with the previous repeat');
+	assert.equal(g.main().style.backgroundSize, 'contain');
+	loadProbes(probes, 1600, 900);
+	assert.equal(g.main().style.backgroundSize, 'contain', 'a landscape image keeps contain');
+	assert.equal(g.main().style.backgroundRepeat, 'no-repeat', 'a landscape image does not tile');
+});
+
+test('portrait tile: a late probe answer for a replaced or unloaded wallpaper changes nothing', () => {
+	const { g, h, probes, adv } = startShaped(TALL_SEED);
+	const tallProbe = probes.splice(0)[0];
+	adv.setUrl('https://cdn.example.com/wide.jpg');
+	const wideProbes = probes.length;
+	tallProbe.load(600, 1200);
+	assert.equal(g.main().style.backgroundRepeat, 'no-repeat', 'the old image\'s portrait answer does not tile the new one');
+	assert.equal(g.main().style.backgroundSize, 'contain');
+	assert.equal(probes.length, wideProbes, 'nor does it discard the new image\'s pending probe and start another');
+	probes.splice(0);
+
+	adv.setUrl('https://cdn.example.com/tall-2.jpg');
+	const pending = probes.splice(0);
+	assert.ok(pending.length > 0, 'the new image is probed');
+	for (const d of h.disposers || []) d();
+	const live = () => g.created.filter((el) => !el.removed && g.doc.body.children.includes(el) && el.style.backgroundImage);
+	assert.equal(live().length, 0, 'unloading the plugin removes the wallpaper layer');
+	for (const p of pending) p.load(600, 1200);
+	assert.equal(live().length, 0, 'a probe that lands after unload does not bring a wallpaper layer back');
+});
+
+test('portrait tile: a probe that settles synchronously tiles on the same render', () => {
+	const g = mkWallpaperDoc();
+	const Image = function () {
+		this.naturalWidth = 600;
+		this.naturalHeight = 1200;
+		Object.defineProperty(this, 'src', { set: () => { if (this.onload) this.onload(); } });
+	};
+	const h = buildSandbox({ document: g.doc, Image, seed: TALL_SEED });
+	h.factory(makeRequire(makeRuntime().RT)).apply(makeApplyContext(h, { captureActions: true }));
+	assert.equal(g.main().style.backgroundRepeat, 'repeat-x', 'the answer is used although the re-render was swallowed by the re-entry guard');
+});
+
+test('portrait tile: framing moves the tiles and never un-tiles them', () => {
+	// The two features meet on the same three style properties: `fit` decides the size and
+	// the repeat, framing writes the position and the transform. A framing repaint that
+	// also re-decided `background-size` would silently turn a tiled portrait photo back
+	// into one centred strip — the exact band #120 removed — and neither feature's own
+	// cases would notice, because each of them tests on its own (non-tiled / non-framed)
+	// layer. This is the case that has to fail if that merge is ever undone.
+	const { g, probes, adv } = startShaped({ ...TALL_SEED, [FRAME_X_KEY]: '-40', [FRAME_ZOOM_KEY]: '150' });
+	assert.equal(g.main().style.backgroundSize, 'contain', 'still contain until the probe answers');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 40vw) 50%', 'a stored crop applies before the orientation is known');
+
+	loadProbes(probes, 600, 1200);
+	assert.equal(g.main().style.backgroundSize, 'auto 100%', 'the probe answer turns the layer into tiles');
+	assert.equal(g.main().style.backgroundRepeat, 'repeat-x');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 40vw) 50%', 'the crop survives the re-render the probe triggers');
+	assert.equal(g.main().style.transform, 'scale(1.5)', 'and so does the zoom');
+	assert.equal(g.bleeds().length, 0, 'tile mode still drops the bleed layer');
+
+	adv.setFrameY(25);
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 40vw) calc(50% + 25vh)', 'a slider move repaints through the framing path');
+	assert.equal(g.main().style.backgroundSize, 'auto 100%', 'the framing path must not re-decide the size — that is `fit` + tile');
+	assert.equal(g.main().style.backgroundRepeat, 'repeat-x', 'nor the repeat');
+	assert.equal(g.main().style.transform, 'scale(1.5)', 'nor lose the zoom while writing the offset');
+	assert.equal(g.bleeds().length, 0, 'nor conjure the bleed layer that tile mode removed');
+
+	adv.setFrameZoom(100);
+	assert.equal(g.main().style.transform, '', 'identity zoom clears the transform');
+	assert.equal(g.main().style.backgroundSize, 'auto 100%', 'un-zooming leaves the tiles standing');
+});
+
+test('portrait tile: a gradient wallpaper is never probed', () => {
+	const { probes } = startShaped({
+		'dsh-dream-skin:wallpaper-kind': 'gradient',
+		'dsh-dream-skin:wallpaper-gradient': 'linear-gradient(168deg, #faeeef 0%, #f5e8e9 100%)',
+		'dsh-dream-skin:wallpaper-follows-skin': '0',
+		[FIT_KEY]: 'blur'
+	});
+	assert.equal(probes.length, 0, 'a gradient has no orientation to probe');
+});
+
 test('issue #110: low-power mode drops backdrop-filter, the wallpaper blur and the bleed layer', () => {
 	// The bundle ships no CSS animations, so the measured GPU cost is compositing
 	// large blurred surfaces (#110: >50% idle on an M4 with two windows open).
@@ -6414,6 +6602,248 @@ test('dockkit right panel: the fullscreen gate rides the wash marker lifecycle',
 	assert.equal(attrs.has(gate[1]), false, 'and it is retracted with the wash layer');
 });
 
+// ── wallpaper framing — viewport offsets + zoom ──────────────────────────────
+// The "fit" control (#61) decides how the photo meets its box; framing decides
+// WHERE inside that box it sits and how large it is. Percentage positioning
+// alone is trapped by (container − image) — 0 % pins one edge, 100 % the other,
+// so a percentage can never leave the frame. Offsets are therefore expressed in
+// vw/vh, and zoom is a scale on the same layer.
+const FRAME_X_KEY = 'dsh-dream-skin:wallpaper-pos-x';
+const FRAME_Y_KEY = 'dsh-dream-skin:wallpaper-pos-y';
+const FRAME_ZOOM_KEY = 'dsh-dream-skin:wallpaper-zoom';
+
+/** Boot the bundle with a URL wallpaper plus any framing seed, and hand back the row actions. */
+function bootFraming(seed = {}, doc = mkWallpaperDoc()) {
+	const h = buildSandbox({
+		document: doc.doc,
+		seed: {
+			'dsh-dream-skin:wallpaper-kind': 'url',
+			'dsh-dream-skin:wallpaper-url': 'https://cdn.example.com/wide.jpg',
+			'dsh-dream-skin:wallpaper-follows-skin': '0',
+			...seed
+		}
+	});
+	const e = h.factory(makeRequire(makeRuntime().RT));
+	e.apply(makeApplyContext(h, { captureActions: true }));
+	return { h, g: doc, adv: h.actionBags['dream-skin-wallpaper-advanced'] };
+}
+
+test('wallpaper framing: an untouched wallpaper renders 50/50 at 100 %, and stores nothing', () => {
+	const { h, g } = bootFraming();
+	assert.equal(g.main().style.backgroundPosition, '50% 50%', 'centred by default — byte-identical to the pre-framing render');
+	assert.equal(g.main().style.transform, '', 'no scale at 100 %');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), null, 'reading must not invent a stored value');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), null, 'reading must not invent a stored value');
+});
+
+test('wallpaper framing: offsets are viewport units, so the image can leave the frame', () => {
+	const { h, g, adv } = bootFraming();
+	adv.setFrameX(-100);
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '-100', 'a left offset persists as a signed integer');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 100vw) 50%', 'negative offsets subtract — never "calc(50% + -100vw)"');
+	adv.setFrameY(60);
+	assert.equal(h.localStorage.getItem(FRAME_Y_KEY), '60');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 100vw) calc(50% + 60vh)');
+	adv.resetFrame();
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '0', 'reset writes the centred default back');
+	assert.equal(h.localStorage.getItem(FRAME_Y_KEY), '0');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '100');
+	assert.equal(g.main().style.backgroundPosition, '50% 50%', 'and the render returns to the untouched form');
+});
+
+test('wallpaper framing: zoom scales the layer and is clamped to 50–300 %', () => {
+	const { h, g, adv } = bootFraming();
+	adv.setFrameZoom(50);
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '50', 'the lower bound is 50 %, not 100 %');
+	assert.equal(g.main().style.transform, 'scale(0.5)');
+	adv.setFrameZoom(1000);
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '300', 'out-of-range writes clamp BEFORE persisting');
+	assert.equal(g.main().style.transform, 'scale(3)');
+	adv.setFrameZoom(100);
+	assert.equal(g.main().style.transform, '', '100 % is identity — no transform may be left behind');
+});
+
+test('wallpaper framing: a gradient ignores framing (it fills its box by definition)', () => {
+	const { g } = bootFraming({
+		'dsh-dream-skin:wallpaper-kind': 'gradient',
+		'dsh-dream-skin:wallpaper-gradient': 'linear-gradient(135deg, #000 0%, #fff 100%)',
+		[FRAME_X_KEY]: '-50',
+		[FRAME_Y_KEY]: '25',
+		[FRAME_ZOOM_KEY]: '200'
+	});
+	assert.equal(g.main().style.backgroundPosition, '50% 50%', 'a stored offset is ignored, not applied');
+	assert.equal(g.main().style.transform, '', 'and no scale either');
+});
+
+test('wallpaper framing: the blur backdrop keeps the crop and never shrinks under the zoom', () => {
+	// The halo must frame the same crop as the image, but `1.2 * zoom` alone drops under a
+	// viewport-sized box below ~83% zoom (1.2 * 0.9 = 1.08 still covers, 1.2 * 0.5 = 0.6
+	// does not) — and a halo sitting inside the viewport IS the hard-edged band #61 removes.
+	// So the multiplier is clamped at its creation value while the crop keeps following.
+	// Seed the blur fill mode directly: calling setFit('blur') would count as a fit CHANGE and
+	// reset the framing, wiping the seeded zoom (that reset is the documented behaviour).
+	const { g, adv } = bootFraming({
+		'dsh-dream-skin:wallpaper-fit': 'blur',
+		[FRAME_ZOOM_KEY]: '50'
+	});
+	const [bleed] = g.bleeds();
+	assert.ok(bleed, 'the blur fill mode creates its bleed layer');
+	const bleedScale = () => Number(/scale\(([\d.]+)\)/.exec(bleed.style.transform)[1]);
+	assert.equal(bleedScale(), 1.2,
+		'the FULL RENDER clamps below 83% — a 0.6 box would sit inside the viewport');
+	adv.setFrameX(-30);
+	adv.setFrameY(40);
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 30vw) calc(50% + 40vh)',
+		'the sharp layer did move — otherwise the assertions below are vacuous');
+	assert.equal(bleed.style.backgroundPosition, g.main().style.backgroundPosition,
+		'the halo must not drift away from the image it sits behind');
+	assert.equal(bleedScale(), 1.2, 'the DRAG path clamps too — both sites must agree');
+	adv.setFrameZoom(150);
+	assert.ok(Math.abs(bleedScale() - 1.8) < 1e-6, 'above 100% the halo tracks the zoom');
+});
+
+test('wallpaper framing: low-power mode never resurrects the blur backdrop', () => {
+	// Issue #110 skips the bleed layer while low-power is on, and framing is a separate
+	// style-only path. The two must not fight: the full render must not create the
+	// backdrop, and a slider drag must not quietly create it afterwards. The control leg
+	// is what makes the difference attributable to the SWITCH rather than to the seed.
+	const control = bootFraming();
+	control.adv.setFit('blur');
+	control.adv.setFrameX(-40);
+	control.adv.setFrameY(25);
+	control.adv.setFrameZoom(150);
+	assert.equal(control.g.bleeds().length, 1,
+		'control: with low-power off the same sequence (fit + three drags) keeps the backdrop');
+
+	const { g, adv } = bootFraming({ 'dsh-dream-skin:performance': '1' });
+	adv.setFit('blur');
+	assert.equal(g.bleeds().length, 0, 'low-power must not create the bleed layer for fit=blur');
+	// Assert after EVERY step: a create-then-remove inside one drag would slip past a single
+	// check taken once at the end.
+	adv.setFrameX(-40);
+	assert.equal(g.bleeds().length, 0, 'dragging X must not create the bleed layer');
+	adv.setFrameY(25);
+	assert.equal(g.bleeds().length, 0, 'dragging Y must not create the bleed layer');
+	adv.setFrameZoom(150);
+	assert.equal(g.bleeds().length, 0, 'dragging the zoom must not create the bleed layer');
+	assert.equal(g.main().style.filter, 'none', 'low-power keeps the wallpaper unblurred while framing moves it');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 40vw) calc(50% + 25vh)',
+		'framing still moves the sharp layer — a no-op would make the two bleed assertions vacuous');
+	assert.equal(g.main().style.transform, 'scale(1.5)', 'and the zoom still applies to the sharp layer');
+});
+
+test('wallpaper framing: a framing move only repaints the layer', () => {
+	// The maintainer asked for "no horizontal scrollbar at offset = ±100". A scrollbar is
+	// the SYMPTOM of a positioned box, so this pins the cause instead of one crop of it:
+	// the layer stays `position:fixed` (out of flow, inset:0) and the only properties a
+	// framing move may touch are the two paint-only ones. `scrollWidth` is deliberately NOT
+	// asserted — the fake DOM has no layout, so that assertion would be vacuously true, and
+	// a gate that cannot fail is worse than no gate.
+	const { g, adv } = bootFraming();
+	const layer = g.main();
+	assert.ok(String(layer.style.cssText).includes('position:fixed'), 'the layer starts out of flow');
+	assert.ok(String(layer.style.cssText).includes('inset:0'), 'and pinned to the viewport box');
+	const before = { ...layer.style };
+	adv.setFrameX(100);
+	adv.setFrameY(-100);
+	adv.setFrameZoom(300);
+	const after = { ...layer.style };
+	const changed = Object.keys(after).filter((k) => after[k] !== before[k]).sort();
+	assert.deepEqual(changed, ['backgroundPosition', 'transform'],
+		`a framing move must only repaint — changed: ${changed.join(', ') || '(nothing)'}`);
+	assert.equal(after.backgroundPosition, 'calc(50% + 100vw) calc(50% - 100vh)', 'the ±100 corners really are applied');
+	assert.equal(after.transform, 'scale(3)', 'and so is the 300 % zoom — otherwise the check is vacuous');
+});
+
+test('wallpaper framing: junk values are clamped for rendering and never written back', () => {
+	const { h, g } = bootFraming({
+		[FRAME_X_KEY]: '500',
+		[FRAME_Y_KEY]: 'abc',
+		[FRAME_ZOOM_KEY]: '999'
+	});
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% + 100vw) 50%', '500 clamps to 100; "abc" falls back to the centred default');
+	assert.equal(g.main().style.transform, 'scale(3)', '999 clamps to 300');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '500', 'a tampered value is NOT rewritten (same discipline as fit)');
+	assert.equal(h.localStorage.getItem(FRAME_Y_KEY), 'abc');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '999');
+	// An empty stored value is "not set", not "zero": `Number('') === 0` would clamp the
+	// zoom to its 50 % floor instead of the shipped 100 %, and the min is where a wrong
+	// reading does the most visible damage. A hand-edited state file or a host round-trip
+	// can deliver "", and the design says bad values fall back to the default.
+	const blank = bootFraming({ [FRAME_ZOOM_KEY]: '', [FRAME_Y_KEY]: '   ' });
+	assert.equal(blank.g.main().style.transform, '', 'an empty zoom renders as the 100 % default, not 50 %');
+	assert.equal(blank.g.main().style.backgroundPosition, '50% 50%', 'a blank offset is centred');
+	assert.equal(blank.h.localStorage.getItem(FRAME_ZOOM_KEY), '', 'and it is still not written back');
+});
+
+test('wallpaper framing: a new picture or a fill-mode change starts from centre', () => {
+	const { h, adv } = bootFraming();
+	const wallpaper = h.actionBags['dream-skin-wallpaper'];
+	assert.ok(wallpaper, 'the wallpaper row exposes its actions');
+	adv.setFrameX(40);
+	adv.setFrameY(-20);
+	adv.setFrameZoom(150);
+	wallpaper.setWallpaper('data:image/jpeg;base64,AAAA');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '0', 'a different picture must not inherit the old offsets');
+	assert.equal(h.localStorage.getItem(FRAME_Y_KEY), '0');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '100');
+	assert.equal(h.storeStates['dream-skin-wallpaper-advanced'].hasImage, true,
+		'the row state learns a picture exists — the framing group re-renders on THIS slice, not on a storage read');
+	adv.setFrameX(-30);
+	adv.setFit('contain');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '0', '完整显示 shows the whole photo only when the offsets are cleared');
+	adv.setFrameX(-30);
+	adv.setFit('contain');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '-30', 're-clicking the same mode is not a change and must not wipe the framing');
+	wallpaper.clearWallpaper();
+	assert.equal(h.storeStates['dream-skin-wallpaper-advanced'].hasImage, false, 'clearing hides the framing group again');
+});
+
+test('wallpaper framing: a slider move updates styles without republishing the token layer', () => {
+	// Framing changes no token, so it must not take the applyWallpaper2 route: that
+	// path republishes the whole override layer, and the host emits theme/change on
+	// every publish — once per pixel of a slider drag. The write-budget counter is
+	// the witness; the same harness keeps the seeded wallpaper painted, so a fallback
+	// to the full render cannot hide behind a missing layer.
+	const p = makeWriteBudgetHarness({
+		seed: {
+			'dsh-dream-skin:wallpaper-kind': 'url',
+			'dsh-dream-skin:wallpaper-url': 'https://cdn.example.com/wide.jpg',
+			'dsh-dream-skin:wallpaper-follows-skin': '0'
+		}
+	});
+	const layer = p.h.document.body.children.find(
+		(el) => typeof el.style.backgroundImage === 'string' && el.style.backgroundImage !== ''
+	);
+	assert.ok(layer, 'the seeded wallpaper painted a live layer before the slider moved');
+	const publishedBefore = p.counts.publish;
+	p.h.actionBags['dream-skin-wallpaper-advanced'].setFrameX(-25);
+	assert.equal(layer.style.backgroundPosition, 'calc(50% - 25vw) 50%',
+		'the style-only path still moves the LIVE layer — a no-op would make the publish assertion vacuous');
+	assert.equal(p.counts.publish, publishedBefore,
+		`a framing slider republished the token layer (${p.counts.publish - publishedBefore} publish(es)) — framing changes no token`);
+});
+
+test('wallpaper framing: a different URL recentres, re-applying the same URL does not', () => {
+	const { h, g, adv } = bootFraming();
+	adv.setFrameX(-40);
+	adv.setFrameY(25);
+	adv.setFrameZoom(180);
+	adv.setUrl('https://cdn.example.com/other.jpg');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '0', 'a different link is a different composition — X recentres');
+	assert.equal(h.localStorage.getItem(FRAME_Y_KEY), '0', 'Y recentres too');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '100', 'and the zoom returns to identity');
+	assert.equal(g.main().style.backgroundPosition, '50% 50%', 'the live layer shows the recentred crop');
+
+	adv.setFrameX(-40);
+	adv.setFrameZoom(180);
+	adv.setUrl('https://cdn.example.com/other.jpg');
+	assert.equal(h.localStorage.getItem(FRAME_X_KEY), '-40',
+		're-applying the SAME link is not a new composition and must not wipe the framing');
+	assert.equal(h.localStorage.getItem(FRAME_ZOOM_KEY), '180');
+	assert.equal(g.main().style.backgroundPosition, 'calc(50% - 40vw) 50%', 'and the user crop stays on screen');
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Issue #84 — write-volume accounting for a skin switch
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6690,9 +7120,9 @@ test('#84: "never touched a slider" and "reset it to the shipped number" are one
 	// row was never opened. They get the same answer either way, because the
 	// number is identical by definition. What survives is the part that matters:
 	// a user whose slider differs from the shipped number is never retuned.
-	const SHIPPED = '0.28'; // SIDEBAR_DEFAULTS.opacity
-	assert.match(CODE, /const SIDEBAR_DEFAULTS = \{ opacity: 0\.28, link: false \}/,
-		'the shipped sidebar default this case reasons about must still be 0.28 in the bundle');
+	const SHIPPED = '0.4'; // SIDEBAR_DEFAULTS.opacity
+	assert.match(CODE, /const SIDEBAR_DEFAULTS = \{ opacity: 0\.4, link: true \}/,
+		'the shipped sidebar default this case reasons about must still be 0.4 / linked in the bundle');
 	const target = String(skinById('midnight').defaults.sidebarOpacity);
 	assert.notEqual(target, SHIPPED, 'the switch target must actually differ from the shipped number, or this proves nothing');
 
@@ -7025,10 +7455,15 @@ function mkProbeImage(probes, mode) {
 	};
 }
 
+/**
+ * m02439: the log the bundle publishes its own toasts into. Kept mutable (never replaced) so the
+ * `r.alerts.length = 0` calls below still clear it when a case runs before any notice was raised.
+ */
+const EMPTY_NOTICES = [];
+
 /** Boot the plugin with a rotation config, a controllable preload and a capturable tick. */
-function bootRotation({ urls = [ROT_A, ROT_B, ROT_C], current = ROT_A, kind = 'url', rotation = {}, refresh = null, mode = 'ok', visibility, date, seed = {} } = {}) {
+function bootRotation({ urls = [ROT_A, ROT_B, ROT_C], current = ROT_A, kind = 'url', rotation = {}, refresh = null, mode = 'ok', visibility, date, seed = {}, fetch: fetchOverride, setTimeout: timeoutOverride } = {}) {
 	const probes = [];
-	const alerts = [];
 	const listeners = {};
 	let tick = null;
 	const g = mkWallpaperDoc();
@@ -7046,10 +7481,11 @@ function bootRotation({ urls = [ROT_A, ROT_B, ROT_C], current = ROT_A, kind = 'u
 		Image: mkProbeImage(probes, mode),
 		seed: stored,
 		...(date ? { Date: date } : {}),
+		...(fetchOverride ? { fetch: fetchOverride, AbortController } : {}),
+		...(timeoutOverride ? { setTimeout: timeoutOverride } : {}),
 		window: {
 			setInterval: (fn) => { tick = fn; return 11; },
-			clearInterval: () => { tick = null; },
-			alert: (m) => alerts.push(m)
+			clearInterval: () => { tick = null; }
 		}
 	});
 	const e = h.factory(makeRequire(makeRuntime().RT));
@@ -7057,7 +7493,11 @@ function bootRotation({ urls = [ROT_A, ROT_B, ROT_C], current = ROT_A, kind = 'u
 	e.apply(ctx);
 	const cfg = () => JSON.parse(h.localStorage.getItem(ROT_KEY));
 	return {
-		h, g, probes, alerts, listeners, ctx,
+		h, g, probes, listeners, ctx,
+		// m02439: the bundle raises its OWN toast (AGENTS.md §12 forbids window.alert), so the
+		// capture point is the log it publishes rather than a stubbed alert. The getter keeps every
+		// `r.alerts.length = 0` / `assert.deepEqual(r.alerts, [...])` below unchanged.
+		get alerts() { return h.window.__DSH_DREAM_SKIN_NOTICES__ || EMPTY_NOTICES; },
 		tick: () => tick && tick(),
 		hasTick: () => tick !== null,
 		adv: h.actionBags['dream-skin-wallpaper-advanced'],
@@ -7080,7 +7520,8 @@ test('rotation: a due rotation shows the next link, keeps history and the stored
 	assert.equal(r.url(), ROT_B, '`wallpaper-url` stays the clean "what is showing now"');
 	assert.equal(r.history().length, 0, 'a rotation never writes the wallpaper history');
 	const c = r.cfg();
-	assert.deepEqual(Object.keys(c).sort(), ['lastRotatedAt', 'minutes', 'mode', 'on', 'urls'], 'the persisted contract is exactly these fields');
+	assert.deepEqual(Object.keys(c).sort(), ['lastRotatedAt', 'minutes', 'mode', 'on', 'source', 'urls'], 'the persisted contract is exactly these fields');
+	assert.equal(c.source, 'links', 'the source defaults to the link list');
 	assert.equal(c.lastRotatedAt, r.refreshCfg().lastFiredAt, 'the commit stamp is the refresh stamp (#61: last fetch of this image)');
 	assert.ok(Math.abs(Date.now() - c.lastRotatedAt) < 5000, 'phase is now');
 	// Sample 2 (final): "next" walks the list and wraps. The cursor is the showing URL,
@@ -7089,6 +7530,42 @@ test('rotation: a due rotation shows the next link, keeps history and the stored
 	for (let i = 0; i < 3; i++) { r.adv.rotateNow(); seen.push(r.url()); }
 	assert.deepEqual(seen, [ROT_C, ROT_A, ROT_B], 'sequential order wraps around the list');
 	assert.equal(r.history().length, 0, 'still no history after several rotations');
+});
+
+test('rotation: an automatic rotation keeps the manual framing — it never recentres the user crop', () => {
+	// A DECISION, not a coincidence (review 2026-10-23, and #95's "don't quietly fix it"):
+	// rotation only swaps the LINK — timed, or the「next now」button — so it is not the user
+	// choosing a new composition, and an automatic event must never overwrite a manual
+	// setting (the same family as "low-power does not pause rotation"). A user who types a
+	// URL (or picks an image) IS choosing a new composition, so `setUrl` / `setImage` reset
+	// the framing. The scheduled URL refresh follows the same RULE — it never resets the
+	// framing either — even though it is a separate code path, so this is a rule rather
+	// than a quirk of one call site.
+	const r = bootRotation({
+		seed: { [FRAME_X_KEY]: '-40', [FRAME_Y_KEY]: '25', [FRAME_ZOOM_KEY]: '180' }
+	});
+	assert.equal(r.url(), ROT_B, 'precondition: the automatic commit really happened');
+	assert.equal(r.h.localStorage.getItem(FRAME_X_KEY), '-40', 'the manual X offset survives the rotation');
+	assert.equal(r.h.localStorage.getItem(FRAME_Y_KEY), '25', 'and Y');
+	assert.equal(r.h.localStorage.getItem(FRAME_ZOOM_KEY), '180', 'and the zoom');
+	assert.equal(r.rendered(), r.probes[0].url, 'the crop is painted on the NEXT link, not on the old picture');
+	assert.equal(r.g.main().style.backgroundPosition, 'calc(50% - 40vw) calc(50% + 25vh)',
+		'the rotated image is painted with the user crop, not centred');
+	assert.equal(r.g.main().style.transform, 'scale(1.8)', 'and with the user zoom');
+	// The「next now」button is the same operation with the timer skipped: the user asked to
+	// advance the link, not to recompose, so the rule has to hold there too — otherwise it
+	// is really "timers are special", which is not the reason written above.
+	r.adv.rotateNow();
+	assert.equal(r.url(), ROT_C, 'precondition: the button advanced the link');
+	assert.equal(r.h.localStorage.getItem(FRAME_X_KEY), '-40', 'a manual "next now" keeps the crop as well');
+	assert.equal(r.h.localStorage.getItem(FRAME_ZOOM_KEY), '180');
+	assert.equal(r.g.main().style.backgroundPosition, 'calc(50% - 40vw) calc(50% + 25vh)',
+		'and the advanced link is painted with it');
+	// Reverse leg, so nobody reads this as "the reset simply did not run": a MANUAL change
+	// of the same URL kind must still recentre — that is the rule this one is carved out of.
+	r.adv.setUrl('https://cdn.example.com/manual.jpg');
+	assert.equal(r.h.localStorage.getItem(FRAME_X_KEY), '0', 'a manual link change is the user changing the composition');
+	assert.equal(r.h.localStorage.getItem(FRAME_ZOOM_KEY), '100');
 });
 
 test('rotation: every entry passes the gate on every path, and one bad entry never costs the others', () => {
@@ -7118,6 +7595,12 @@ test('rotation: every entry passes the gate on every path, and one bad entry nev
 	r.adv.setRotationList('javascript:alert(1)\n' + GOOD1 + '\n\n   \nftp://bad.example.com/x.jpg\n' + GOOD2 + '\n');
 	assert.deepEqual(r.cfg().urls, [GOOD1, GOOD2], 'the valid lines survive');
 	assert.deepEqual(r.alerts, ['bg2.rotationDropped'], 'the refusal is announced once');
+	// m02439 (user): the refusal reaches the user as the plugin's OWN card — the browser's native
+	// modal is what AGENTS.md §12 forbids, and it is what a user sees landing on top of the host.
+	const toast = r.g.doc.body.children.find((el) => el.attrs && 'data-dsh-dream-skin-notice' in el.attrs);
+	assert.ok(toast, 'the notice card is mounted on the page');
+	assert.equal(toast.getAttribute('role'), 'status', 'and it announces itself politely');
+	assert.equal(toast.textContent, 'bg2.rotationDropped', 'with the very wording the log holds');
 	// Nothing usable at all: refused whole, the saved list is untouched.
 	r.alerts.length = 0;
 	r.adv.setRotationList('javascript:alert(1)\ndata:image/png;base64,AAAAAAAAAAAA');
@@ -7318,7 +7801,8 @@ test('rotation: the list box ignores an empty save, switches rotation off when t
 	assert.equal(r.cfg().mode, 'random', 'a known mode is stored');
 	r.adv.setRotationMode('shuffle-all');
 	assert.equal(r.cfg().mode, 'random', 'an unknown mode leaves the stored one alone');
-	for (const [input, want] of [[1, 5], [4.4, 5], [90, 90], [99999, 10080], ['abc', 60], [NaN, 60]]) {
+	// m01852: the floor is one minute (the box offers 1..60 分钟), junk still reads as the default.
+	for (const [input, want] of [[1, 1], [0.4, 1], [90, 90], [99999, 10080], ['abc', 60], [NaN, 60]]) {
 		r.adv.setRotationMinutes(input);
 		assert.equal(r.cfg().minutes, want, `minutes ${String(input)} -> ${want}`);
 	}
@@ -7446,4 +7930,409 @@ test('rotation: switching it off stops the schedule — an overdue rotation does
 	clock += 6 * MIN;
 	r.tick();
 	assert.equal(r.url(), ROT_B, 'one interval later it rotates');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wallpaper rotation over a local folder (issue #61, local photos). The browser
+// half asks the host half for the folder's images, so these cases run the REAL
+// host route (lib/index.js behind a real HTTP server) over a real directory, and
+// give the sandbox a `fetch` that talks to it: the client never sees a mock of the
+// thing it depends on.
+// ─────────────────────────────────────────────────────────────────────────────
+const nodeFs = require('node:fs');
+const nodeHttp = require('node:http');
+const nodeOs = require('node:os');
+const nodePath = require('node:path');
+const FOLDER_KEY = 'dsh-dream-skin:wallpaper-folder';
+const FOLDER_URL_RE = /^dream-skin\/api\/folder\/file\?name=([^&]+)&v=\d+-\d+$/;
+
+const until = async (check, label, ms = 3000) => {
+	const end = Date.now() + ms;
+	for (;;) {
+		const value = check();
+		if (value) return value;
+		if (Date.now() > end) assert.fail('timed out waiting for: ' + label);
+		await sleep(10);
+	}
+};
+
+/** A real host route over a real photo folder. Each name becomes a file with its own bytes. */
+async function startFolderHost(t, names = ['a.png', 'b.png', 'c.png']) {
+	const { apply } = await import('../lib/index.js');
+	const root = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'dream-client-folder-'));
+	const home = nodePath.join(root, 'home');
+	const photos = nodePath.join(root, 'photos');
+	nodeFs.mkdirSync(home);
+	nodeFs.mkdirSync(photos);
+	const realHome = process.env.DSH_HOME;
+	process.env.DSH_HOME = home;
+	let route = null;
+	apply({ effect: (fn) => fn(), connection: { requestRejection(req) { return req.headers.cookie === 'test-session' ? undefined : 401; } }, webServer: { register: (r) => { route = r; return () => {}; } } });
+	const server = nodeHttp.createServer((req, res) => { route.handler(req, res); });
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const port = server.address().port;
+	const write = (name, shade) => nodeFs.writeFileSync(nodePath.join(photos, name), Buffer.from([0x89, 0x50, 0x4e, 0x47, shade, shade, shade]));
+	names.forEach((n, i) => write(n, i + 1));
+	nodeFs.writeFileSync(nodePath.join(home, 'dream-skin.json'), JSON.stringify({ [FOLDER_KEY]: photos }));
+	t.after(() => {
+		server.close();
+		server.closeAllConnections?.();
+		if (realHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = realHome;
+		nodeFs.rmSync(root, { recursive: true, force: true });
+	});
+	const gate = { hold: null, held: 0, listCalls: 0 };
+	/** The sandbox's fetch: real HTTP to the real route; a folder-list can be held in flight. */
+	const hostFetch = async (url, init) => {
+		if (init && typeof init.body === 'string' && init.body.includes('folder-list')) {
+			gate.listCalls++;
+			if (gate.hold) { gate.held++; await gate.hold; }
+		}
+		return fetch(new URL(url, `http://127.0.0.1:${port}`), { ...init, headers: { ...init?.headers, cookie: 'test-session' } });
+	};
+	return {
+		root, home, photos, port, write, gate, hostFetch,
+		stateFile: () => JSON.parse(nodeFs.readFileSync(nodePath.join(home, 'dream-skin.json'), 'utf8')),
+		get: (link) => fetch(new URL(link, `http://127.0.0.1:${port}/`), { headers: { cookie: 'test-session' } })
+	};
+}
+
+/** Boot the plugin in folder mode against `host`, with the folder saved and rotation switched on. */
+function bootFolder(host, { current = null, rotation = {}, kind = 'url', mode = 'ok', fetch: fetchImpl, setTimeout: timeoutImpl, visibility, date, seed = {} } = {}) {
+	return bootRotation({
+		urls: [], current, kind, mode, visibility, date, fetch: fetchImpl || host.hostFetch, setTimeout: timeoutImpl,
+		rotation: rotation === null ? null : { source: 'folder', ...rotation },
+		seed: { [FOLDER_KEY]: host.photos, ...seed }
+	});
+}
+const folderName = (url) => decodeURIComponent((FOLDER_URL_RE.exec(url) || [])[1] || '');
+
+test('folder rotation: a due rotation lists the folder through the real host, shows the next image by its host link, and the link serves that file', async (t) => {
+	const host = await startFolderHost(t, ['img2.png', 'img10.png', 'IMG1.png']);
+	const r = bootFolder(host, { rotation: { lastRotatedAt: 0 } });
+	// Sample 1: with no current folder image, the order starts at the top, in human order.
+	await until(() => r.url() !== null && FOLDER_URL_RE.test(r.url() || ''), 'a folder image link');
+	assert.equal(folderName(r.url()), 'IMG1.png', 'img2 sorts before img10, and the first rotation starts at the top');
+	assert.ok(FOLDER_URL_RE.test(r.url()), 'the stored link has exactly the folder-image shape: ' + r.url());
+	assert.ok(/[?&]t=\d{13}$/.test(r.probes[0].url), 'it was probed with the stamp: ' + r.probes[0].url);
+	assert.equal(r.rendered(), r.probes[0].url, 'and that is the URL that is painted');
+	assert.equal(r.history().length, 0, 'a rotation never writes the wallpaper history');
+	// The link is not decoration: asking the host for it returns that very file.
+	const served = await host.get(r.url());
+	assert.equal(served.status, 200);
+	assert.ok(Buffer.from(await served.arrayBuffer()).equals(nodeFs.readFileSync(nodePath.join(host.photos, 'IMG1.png'))), 'the link serves the image it names');
+	// Sample 2: the cursor is the showing image: next, next, wrap.
+	const seen = [];
+	for (let i = 0; i < 3; i++) {
+		const before = r.url();
+		await r.adv.rotateNow();
+		await until(() => r.url() !== before, 'the next image');
+		seen.push(folderName(r.url()));
+	}
+	assert.deepEqual(seen, ['img2.png', 'img10.png', 'IMG1.png'], 'human order, wrapping');
+	assert.equal(r.cfg().source, 'folder', 'the source is stored');
+});
+
+test('folder rotation: a photo added to the folder joins the rotation with no setting change, and a removed one is gone', async (t) => {
+	const host = await startFolderHost(t, ['a.png', 'b.png']);
+	const r = bootFolder(host, { rotation: { lastRotatedAt: Date.now() } });
+	const rotate = async () => { const before = r.url(); await r.adv.rotateNow(); await until(() => r.url() !== before, 'next image'); return folderName(r.url()); };
+	assert.equal(await rotate(), 'a.png');
+	assert.equal(await rotate(), 'b.png');
+	host.write('c.png', 9);
+	assert.equal(await rotate(), 'c.png', 'sample 1: the photo added after boot is the very next one, with no setting touched');
+	assert.equal(await rotate(), 'a.png', 'sample 2: and the order wraps around it');
+	nodeFs.rmSync(nodePath.join(host.photos, 'b.png'));
+	const after = [];
+	for (let i = 0; i < 3; i++) after.push(await rotate());
+	assert.ok(!after.includes('b.png'), 'a deleted photo is never shown again: ' + after.join(','));
+});
+
+test('folder rotation: the render gate, host adoption and the typed boxes accept exactly the folder shape and nothing near it', async (t) => {
+	const host = await startFolderHost(t);
+	const good = 'dream-skin/api/folder/file?name=a.png&v=7-1700000000000';
+	// Render gate: the exact shape paints (cache-busted); look-alikes paint nothing.
+	const paint = (url) => {
+		const r = bootRotation({ urls: [], current: url, rotation: null, fetch: host.hostFetch });
+		return r;
+	};
+	const shown = paint(good);
+	assert.ok(/url\("dream-skin\/api\/folder\/file\?name=a\.png&v=7-1700000000000"\)/.test(shown.g.main().style.backgroundImage), 'the exact shape paints: ' + shown.g.main().style.backgroundImage);
+	const lookalikes = [
+		'dream-skin/api/folder/file?name=../x.png&v=1-1', 'dream-skin/api/folder/file?name=..%2Fx.png&v=1-1',
+		'/dream-skin/api/folder/file?name=a.png&v=1-1', '//evil.example/x.png', 'dream-skin/api/folder/file?name=a.png&v=1-1&extra=1',
+		'dream-skin/api/folder/file?name=a.png', 'dream-skin/api/folder/other?name=a.png&v=1-1', 'dream-skin/api/folder/file?name=%2e%2e&v=1-1',
+		'dream-skin/api/folder/file?name=a.png&v=x-1', 'dream-skin/api/folder/file?name=%00.png&v=1-1', 'dream-skin/api/folder/file?name=.hidden.png&v=1-1',
+		'dream-skin/api/folder/file?name=' + 'a'.repeat(700) + '&v=1-1'
+	];
+	for (const url of lookalikes) {
+		const r = bootRotation({ urls: [], current: url, rotation: null, fetch: host.hostFetch });
+		assert.throws(() => r.g.main(), /exactly one live wallpaper layer/, 'a look-alike paints nothing: ' + url.slice(0, 70));
+	}
+	// The typed box and the list box keep their own gate: the folder shape is not a link a user can type.
+	const typed = bootRotation({ urls: [], current: ROT_A, rotation: null, fetch: host.hostFetch });
+	typed.adv.setUrl(good);
+	assert.equal(typed.url(), ROT_A, 'the typed box refuses a folder link');
+	assert.deepEqual(typed.alerts, ['bg2.urlInvalid']);
+	typed.adv.setRotationList(good + '\n' + ROT_B);
+	assert.deepEqual(typed.cfg().urls, [ROT_B], 'and so does the link list: only the real link survives');
+	// Host adoption: a folder link in the host state is adopted, a look-alike is not.
+	nodeFs.writeFileSync(nodePath.join(host.home, 'dream-skin.json'), JSON.stringify({ [FOLDER_KEY]: host.photos, 'dsh-dream-skin:wallpaper-url': good }));
+	const adopt = bootRotation({ urls: [], current: ROT_A, rotation: null, fetch: host.hostFetch });
+	await until(() => adopt.url() === good, 'the folder link adopted from the host state');
+	nodeFs.writeFileSync(nodePath.join(host.home, 'dream-skin.json'), JSON.stringify({ [FOLDER_KEY]: host.photos, 'dsh-dream-skin:wallpaper-url': lookalikes[0] }));
+	const refuse = bootRotation({ urls: [], current: ROT_A, rotation: null, fetch: host.hostFetch });
+	await sleep(150);
+	assert.equal(refuse.url(), ROT_A, 'a look-alike in the host state is not adopted');
+});
+
+test('folder rotation: saving a folder reaches the host before the listing is asked, and every unusable folder is explained and never switched on', async (t) => {
+	const host = await startFolderHost(t, ['a.png', 'b.png']);
+	const other = nodePath.join(host.root, 'other');
+	nodeFs.mkdirSync(other);
+	for (const [i, n] of ['x.png', 'y.png', 'z.png'].entries()) nodeFs.writeFileSync(nodePath.join(other, n), Buffer.from([1, 2, 3, i]));
+	const r = bootFolder(host, { rotation: { on: 0, lastRotatedAt: Date.now() } });
+	await sleep(60);
+	const view = () => r.h.storeStates['dream-skin-wallpaper-advanced'].rotation;
+	// The host's state file still names the OLD folder (2 images). Saving the new one must make the
+	// listing see the NEW one (3 images): the write is debounced, so the save has to flush it first.
+	const answer = await r.adv.setRotationFolder(other);
+	assert.equal(answer.files.length, 3, 'sample 1: the listing is of the folder just saved, not the one the host file held');
+	assert.equal(host.stateFile()[FOLDER_KEY], other, 'sample 2: and the host file now names it');
+	assert.equal(view().folderCount, 3, 'the settings row is told the count');
+	assert.equal(view().folderError, null);
+	// Blank saves change nothing (R13).
+	await r.adv.setRotationFolder('   ');
+	assert.equal(r.h.localStorage.getItem(FOLDER_KEY), other, 'a blank box keeps the folder');
+	// A path that cannot be a path is refused outright, before it reaches storage or the host.
+	for (const bad of ['x'.repeat(2000), '/tmp/\u0001bad', '/tmp/new\nline']) {
+		r.alerts.length = 0;
+		assert.equal(await r.adv.setRotationFolder(bad), null, 'refused');
+		assert.deepEqual(r.alerts, ['bg2.rotationFolderInvalid'], 'and said so');
+		assert.equal(r.h.localStorage.getItem(FOLDER_KEY), other, 'the saved folder is untouched');
+	}
+	// Each unusable folder is explained with its own code, and a switch-on is refused without being stored.
+	for (const [path, code] of [[nodePath.join(host.root, 'nope'), 'folder-missing'], ['relative/dir', 'folder-not-absolute'], [nodePath.join(host.photos, 'a.png'), 'folder-not-directory']]) {
+		await r.adv.setRotationFolder(path);
+		assert.equal(view().folderError, code, `${code} is reported`);
+		r.alerts.length = 0;
+		await r.adv.setRotationSource('folder');
+		await r.adv.setRotation(true);
+		assert.deepEqual(r.alerts, [({ 'folder-missing': 'bg2.rotationFolderMissing', 'folder-not-absolute': 'bg2.rotationFolderNotAbsolute', 'folder-not-directory': 'bg2.rotationFolderNotDirectory' })[code]], `${code}: the refusal says why`);
+		assert.equal(r.cfg().on, 0, `${code}: and the switch was not stored as on`);
+	}
+	// One image is not a rotation either.
+	const lone = nodePath.join(host.root, 'lone');
+	nodeFs.mkdirSync(lone);
+	nodeFs.writeFileSync(nodePath.join(lone, 'only.png'), Buffer.from([1]));
+	await r.adv.setRotationFolder(lone);
+	r.alerts.length = 0;
+	await r.adv.setRotation(true);
+	assert.deepEqual(r.alerts, ['bg2.rotationNeedTwo'], 'a folder with a single image cannot be rotated');
+	assert.equal(r.cfg().on, 0);
+	// A valid folder switches on, and starts a fresh interval.
+	await r.adv.setRotationFolder(other);
+	r.alerts.length = 0;
+	await r.adv.setRotation(true);
+	assert.deepEqual(r.alerts, [], 'a usable folder is accepted silently');
+	assert.equal(r.cfg().on, 1, 'and stored as on');
+	assert.equal(r.probes.length, 0, 'without rotating the instant it is enabled');
+	// Shrinking the pool under a running schedule switches it off.
+	for (const n of ['y.png', 'z.png']) nodeFs.rmSync(nodePath.join(other, n));
+	r.alerts.length = 0;
+	await r.adv.setRotationFolder(other);
+	assert.equal(r.cfg().on, 0, 'a folder that can no longer supply two images switches the schedule off');
+	assert.deepEqual(r.alerts, ['bg2.rotationNeedTwo']);
+});
+
+test('folder rotation: no host means no rotation, a spent interval and a stated reason — the wallpaper stays', async (t) => {
+	const host = await startFolderHost(t);
+	let calls = 0;
+	const down = async () => { calls++; throw new Error('connection refused'); };
+	const r = bootFolder(host, { current: 'dream-skin/api/folder/file?name=a.png&v=1-1', rotation: { lastRotatedAt: 0 }, fetch: down });
+	await until(() => r.cfg().lastRotatedAt > 0, 'the interval to be spent');
+	assert.equal(r.url(), 'dream-skin/api/folder/file?name=a.png&v=1-1', 'the current wallpaper is kept');
+	assert.equal(r.probes.length, 0, 'nothing was probed');
+	const view = r.h.storeStates['dream-skin-wallpaper-advanced'].rotation;
+	assert.equal(view.folderError, 'host-unreachable', 'the row is told why');
+	const before = calls;
+	r.tick();
+	r.tick();
+	await sleep(40);
+	assert.equal(calls, before, 'later ticks inside the interval do not ask again');
+	r.alerts.length = 0;
+	await r.adv.rotateNow();
+	assert.deepEqual(r.alerts, ['bg2.rotationFolderHostDown'], 'an explicit "next now" says the host is unreachable');
+});
+
+test('folder rotation: a listing still in flight when the plugin is torn down, re-armed or switched off must not write', async (t) => {
+	// CONTRIBUTING rule 1: the resource is caught IN FLIGHT — the host's answer is held pending.
+	const host = await startFolderHost(t);
+	const hold = () => { let release; host.gate.hold = new Promise((resolve) => { release = resolve; }); host.gate.held = 0; return () => { host.gate.hold = null; release(); }; };
+	// Teardown.
+	let release = hold();
+	const r1 = bootFolder(host, { rotation: { lastRotatedAt: 0 } });
+	await until(() => host.gate.held === 1, 'the listing to be in flight');
+	assert.equal(r1.url(), null, 'sample 1: nothing is committed while the listing is pending');
+	const before = r1.h.localStorage.getItem('dsh-dream-skin:wallpaper-rotation');
+	r1.unmount();
+	release();
+	await sleep(120);
+	assert.equal(r1.url(), null, 'sample 2: the late answer of an unmounted plugin paints nothing');
+	assert.equal(r1.h.localStorage.getItem('dsh-dream-skin:wallpaper-rotation'), before, 'and records no phase');
+	// Switching off.
+	release = hold();
+	const r2 = bootFolder(host, { rotation: { lastRotatedAt: 0 } });
+	await until(() => host.gate.held === 1, 'the second listing to be in flight');
+	await r2.adv.setRotation(false);
+	release();
+	await sleep(120);
+	assert.equal(r2.url(), null, 'switching it off while the host is answering stops the rotation');
+	assert.equal(r2.probes.length, 0, 'no preload was started from the late answer');
+	// Re-arm: a settings action restarts the scheduler; the old listing is dropped, the fresh one commits.
+	release = hold();
+	const r3 = bootFolder(host, { rotation: { lastRotatedAt: 0 } });
+	await until(() => host.gate.held === 1, 'the third listing to be in flight');
+	r3.adv.setRefresh(false, 24);
+	await until(() => host.gate.held === 2, 'the re-armed scheduler to ask again');
+	release();
+	await until(() => r3.url() !== null && FOLDER_URL_RE.test(r3.url()), 'the fresh listing to commit');
+	assert.equal(r3.probes.length, 1, 'exactly one preload: the abandoned listing started none');
+});
+
+test('folder rotation: dead images are skipped within a bounded attempt, and a failed rotation still spends its interval', async (t) => {
+	const host = await startFolderHost(t, ['a.png', 'b.png', 'c.png', 'd.png', 'e.png']);
+	const dead = bootFolder(host, { current: null, rotation: { lastRotatedAt: 0 }, mode: 'fail' });
+	await until(() => dead.cfg().lastRotatedAt > 0, 'the interval to be spent');
+	assert.deepEqual(dead.probes.map((p) => folderName(p.url.split('&t=')[0])), ['a.png', 'b.png', 'c.png'], 'bounded: three candidates in order');
+	assert.equal(dead.url(), null, 'the wallpaper was not replaced');
+	const calls = host.gate.listCalls;
+	dead.tick();
+	dead.tick();
+	await sleep(40);
+	assert.equal(host.gate.listCalls, calls, 'later ticks inside the interval do not list again');
+	let n = 0;
+	const flaky = bootFolder(host, { rotation: { lastRotatedAt: 0 }, mode: () => (++n === 1 ? 'fail' : 'ok') });
+	await until(() => flaky.url() !== null, 'the second image to commit');
+	assert.equal(folderName(flaky.url()), 'b.png', 'the dead first image is skipped and the next live one shown');
+});
+
+test('folder rotation: switching source, long names, clearing the wallpaper and the sentinel key', async (t) => {
+	const host = await startFolderHost(t, ['a.png', 'b.png']);
+	// 80 CJK characters: 244 UTF-8 bytes, inside Linux NAME_MAX (255), yet the encoded link exceeds the 700-character cap.
+	const long = '八'.repeat(80) + '.png';
+	assert.ok(Buffer.byteLength(long) <= 255, 'the fixture name fits every CI filesystem');
+	assert.ok(`dream-skin/api/folder/file?name=${encodeURIComponent(long)}&v=0-0`.length > 700, 'the fixture link is over the cap');
+	host.write(long, 5);
+	const r = bootFolder(host, { rotation: { source: 'links', on: 1, urls: [ROT_A, ROT_B], lastRotatedAt: Date.now() } });
+	// Source: whitelisted, a change switches the schedule off, the same source is a no-op.
+	await r.adv.setRotationSource('shuffle');
+	assert.equal(r.cfg().source, 'links', 'an unknown source is ignored');
+	assert.equal(r.cfg().on, 1);
+	await r.adv.setRotationSource('links');
+	assert.equal(r.cfg().on, 1, 'choosing the current source changes nothing');
+	await r.adv.setRotationSource('folder');
+	assert.equal(r.cfg().source, 'folder', 'the source is stored');
+	assert.equal(r.cfg().on, 0, 'a new pool has not been checked, so the schedule is off until it is enabled again');
+	assert.deepEqual(r.cfg().urls, [ROT_A, ROT_B], 'the link list is kept while the folder is in use');
+	// A name whose link would exceed the cap is skipped; the others rotate.
+	await r.adv.setRotation(true);
+	const seen = new Set();
+	for (let i = 0; i < 5; i++) { const b = r.url(); await r.adv.rotateNow(); await until(() => r.url() !== b, 'next image'); seen.add(folderName(r.url())); }
+	assert.ok(!seen.has(long), 'the over-long name never becomes a link');
+	assert.deepEqual([...seen].sort(), ['a.png', 'b.png'], 'the rest rotate');
+	// m02127 (user): deleting the folder deletes the SETTING, not the background form. The form is
+	// DERIVED from `rotation.on` (wallpaperFormOf), so switching that off here dropped the row back
+	// to 固定图片 · 图片链接 the moment the last folder went — the one screen the user needs in
+	// order to point the slideshow at the next folder.
+	const showing = r.url();
+	r.adv.clearRotationFolder();
+	assert.equal(r.h.localStorage.getItem(FOLDER_KEY), null, 'the folder setting goes away');
+	assert.equal(r.cfg().on, 1, 'the form the user picked survives the folder being deleted');
+	const alertsBefore = r.alerts.length;
+	await r.adv.rotateNow();
+	assert.equal(r.url(), showing, '切换到下一张 has nothing to advance to, so the picture stays');
+	assert.deepEqual(r.alerts.slice(alertsBefore), ['bg2.rotationFolderUnset'], 'and it says why instead of doing nothing');
+	assert.deepEqual(await r.adv.setRotation(true), { ok: false, reason: 'bg2.rotationFolderUnset' }, 're-arming is refused for the same reason');
+	assert.equal(r.cfg().on, 1, 'a refusal is not a quiet off: the form stays on 图片轮播');
+	// Restore the precondition the rest of the case needs: the folder is saved again.
+	r.h.localStorage.setItem(FOLDER_KEY, host.photos);
+	// Clearing the wallpaper: schedule off, phase reset, folder and list kept (T3).
+	r.adv.clearAll();
+	assert.equal(r.cfg().on, 0);
+	assert.equal(r.cfg().lastRotatedAt, 0);
+	assert.equal(r.h.localStorage.getItem(FOLDER_KEY), host.photos, 'the folder the user typed survives');
+	// Sentinel: an upgrader whose only stored preference is the folder keeps their state.
+	const fresh = buildSandbox();
+	fresh.localStorage.removeItem('dsh-dream-skin:factory-applied');
+	fresh.localStorage.setItem(FOLDER_KEY, '/some/folder');
+	fresh.factory(makeRequire(makeRuntime().RT)).apply(makeApplyContext(fresh));
+	assert.equal(fresh.localStorage.getItem('dsh-dream-skin:skin'), null, 'no factory skin pushed onto the upgrader');
+	assert.equal(fresh.localStorage.getItem(FOLDER_KEY), '/some/folder', 'their folder survives');
+});
+
+test('folder rotation: a host that never answers is given up on after the deadline, the request is aborted, and the interval is spent', async (t) => {
+	const host = await startFolderHost(t);
+	const deadlines = [];
+	const realSetTimeout = setTimeout;
+	// Only the 15 s listing deadline is captured; every other timer (the debounced host push) stays real.
+	const timers = (fn, ms, ...rest) => (ms === 15000 ? (deadlines.push(fn), 0) : realSetTimeout(fn, ms, ...rest));
+	let aborted = false;
+	const hung = (url, init) => new Promise((resolve, reject) => {
+		if (init && typeof init.body === 'string' && init.body.includes('folder-list')) {
+			init.signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); });
+			return;
+		}
+		host.hostFetch(url, init).then(resolve, reject);
+	});
+	const r = bootFolder(host, { rotation: { lastRotatedAt: 0 }, fetch: hung, setTimeout: timers });
+	await until(() => deadlines.length === 1, 'the listing deadline to be armed');
+	assert.equal(r.cfg().lastRotatedAt, 0, 'sample 1: while the host is silent nothing is spent or committed');
+	deadlines[0]();
+	await until(() => r.cfg().lastRotatedAt > 0, 'the interval to be spent after the deadline');
+	assert.equal(aborted, true, 'sample 2: the pending request was aborted');
+	assert.equal(r.h.storeStates['dream-skin-wallpaper-advanced'].rotation.folderError, 'host-unreachable', 'and reported as unreachable');
+});
+
+// ── subfolders and folder-by-folder order ────────────────────────────────────
+// People keep one folder per person. The host lists three levels of real
+// subfolders, and a sequential rotation plays the folder through, then each
+// subfolder by name.
+
+/** Write `rel` (a relative path, subfolders created) into the host's photo folder. */
+const putPhoto = (host, rel, shade) => {
+	nodeFs.mkdirSync(nodePath.dirname(nodePath.join(host.photos, rel)), { recursive: true });
+	nodeFs.writeFileSync(nodePath.join(host.photos, rel), Buffer.from([0x89, 0x50, 0x4e, 0x47, shade, shade, shade]));
+};
+
+test('folder subfolders: sequential rotation plays the folder, then each subfolder by name, and each link serves its file', async (t) => {
+	const host = await startFolderHost(t, ['r.png']);
+	putPhoto(host, 'Bella/b.png', 2);
+	putPhoto(host, 'Anna/a2.png', 3);
+	putPhoto(host, 'Anna/a1.png', 4);
+	putPhoto(host, 'Anna/Beach/s.png', 5);
+	const r = bootFolder(host, { rotation: { lastRotatedAt: Date.now() } });
+	const seen = [];
+	for (let i = 0; i < 6; i++) {
+		const before = r.url();
+		await r.adv.rotateNow();
+		await until(() => r.url() !== before, 'the next image');
+		seen.push(folderName(r.url()));
+	}
+	assert.deepEqual(seen, ['r.png', 'Anna/a1.png', 'Anna/a2.png', 'Anna/Beach/s.png', 'Bella/b.png', 'r.png'], 'folder by folder, by name, wrapping');
+	assert.ok(r.probes.some((p) => /name=Anna%2FBeach%2Fs\.png&/.test(p.url)), 'the separator travels percent-encoded');
+	const served = await host.get(r.probes.find((p) => p.url.includes('Beach')).url);
+	assert.equal(served.status, 200, 'a subfolder link serves its file');
+	assert.ok(Buffer.from(await served.arrayBuffer()).equals(nodeFs.readFileSync(nodePath.join(host.photos, 'Anna', 'Beach', 's.png'))));
+});
+
+test('folder subfolders: the render gate takes a relative path of plain names and nothing near it', async (t) => {
+	const host = await startFolderHost(t);
+	const paints = (name) => {
+		const r = bootRotation({ urls: [], current: `dream-skin/api/folder/file?name=${name}&v=1-1`, rotation: null, fetch: host.hostFetch });
+		try { r.g.main(); return true; } catch { return false; }
+	};
+	for (const name of ['Anna%2Fa.png', 'a%2Fb%2Fc%2Fd.png', '%E6%B2%B3%E5%90%88%2F1.jpg']) assert.equal(paints(name), true, `${name} paints`);
+	for (const name of ['a%2F..%2Fb.png', '..%2Fx.png', '%2Fabs.png', 'a%2F%2Fb.png', '.x%2Fy.jpg', 'a%2F.y.jpg', 'a%2F', 'a%2Fb%2Fc%2Fd%2Fe.png', 'a%5Cb.png', 'a%2F%0Ab.png']) {
+		assert.equal(paints(name), false, `${name} paints nothing`);
+	}
 });

@@ -42,7 +42,7 @@
 
 ## 📸 스크린샷
 
-> 목업이 아닌 실제 스크린샷입니다. 왼쪽: skin을 적용한 DSH 화면; 오른쪽: Settings의 전용 **Theme / Appearance** 섹션.
+> 목업이 아닌 실제 스크린샷입니다. 왼쪽: skin을 적용한 DSH 화면; 오른쪽: Settings의 전용 **个性化皮肤** 섹션.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/preview.png" alt="DSH skin preview" width="46%"/>
@@ -54,7 +54,7 @@
 
 ## 🎨 방법 #1: preset skin 8종 (Mirage 시리즈)
 
-> **방법 #1 · 설치하자마자 우아하게.** **Settings → Theme / Appearance**에서 한 번의 클릭으로 전환합니다. 아래 8종의 미리보기는 각 skin의 **실제 tokens + 전용 diffused-glow 배경**으로
+> **방법 #1 · 설치하자마자 우아하게.** **Settings → 个性化皮肤**에서 한 번의 클릭으로 전환합니다. 아래 8종의 미리보기는 각 skin의 **실제 tokens + 전용 diffused-glow 배경**으로
 > 생성되었습니다 — 보이는 그대로입니다. 클릭하면 정교한 material 디테일을 확대해서 볼 수 있습니다.
 
 <table>
@@ -83,7 +83,7 @@
 
 | 기능 | 할 수 있는 일 |
 |------|------|
-| 🖼️ **Wallpaper 2.0** | 로컬 이미지 / **이미지 URL** / **gradient preset**; 여기에 **opacity / blur**까지; 각 skin은 심지어 gradient를 **추천**하고 **자동으로 어둡게**(집중할 때 방해 요소 줄이기) 할 수 있습니다 |
+| 🖼️ **Wallpaper 2.0** | 로컬 이미지 / **이미지 URL** / **gradient preset**; 여기에 **opacity / blur**까지; 각 skin은 심지어 gradient를 **추천**하고 **자동으로 어둡게**(배경 불투명도를 최대 45%로 제한) 할 수 있습니다 |
 | 🌈 **사용자별 Accent** | 활성 skin 위에 나만의 브랜드 accent를 쌓을 수 있습니다 (`overrideTokens` 레이어, skin은 그대로): **클릭 한 번으로 적용되는 preset 스와치 12종**, color picker, 랜덤, 그리고 초기화/복원 옵션 |
 | 📦 **Theme pack 가져오기 / 내보내기 / 공유** | `*.dsh-theme.json` = manifest + 전체 tokens. 파일을 가져오거나, 한 번의 클릭으로 적용하거나, **공유 링크**(URL hash에 인코딩)를 복사할 수 있습니다 |
 | 🪟 **Popup 투명도** | dropdown / overlay / dialog의 하단 채움 투명도를 조절하는 슬라이더, 설정이 유지됩니다. 팝업 바탕 토큰으로 칠해진 면(설정, 플러그인 관리자, 궤적 툴팁, 카드형 오버레이)은 공통으로 가독성 하한(불투명도 92%, 스킨 자체의 들림 면)을 유지하고, 메뉴와 스크림 계통은 계속 전 구간입니다 |
@@ -149,17 +149,36 @@ dsh plugin --profile web add dsh-dream-skin && dsh web
 
 | 기능 | 설명 |
 |------------|-------------|
-| 🎨 **기본 내장 preset 8종 (Mirage)** | **Settings → Theme / Appearance**에서 즉시 전환, light & dark |
+| 🎨 **기본 내장 preset 8종 (Mirage)** | **Settings → 个性化皮肤**에서 즉시 전환, light & dark |
 | 🖼️ **커스텀 wallpaper** | 로컬 이미지 선택 (자동 압축 ≤2MB), **opacity / blur** 조절 |
 | 🧊 **글래스 재질(새틴 / 리퀴드)** | 원클릭으로 유리 질감을 전환합니다. 투명도 슬라이더는 **오른쪽일수록 투명**, 흐림은 배경화면과 유리 표면을 함께 조절 |
 | 🖼️ **설치 즉시 완성된 모습** | 첫 설치부터 네뷸라 스킨 + 내장 배경화면 + 조정된 값이 적용되어 재시작만 하면 바로 사용 가능 |
 | 🌤️ **Bing 오늘의 사진(사전 설정)** | 고급 배경화면에 Bing 일일 사진 API가 미리 입력되어 있습니다. 「적용」만 누르면 사용 가능하며 임의의 이미지 URL + 자동 갱신도 지원 |
-| 🔁 **배경화면 순환** | '이미지 URL' 배경화면에서 http/https 이미지 링크를 한 줄에 하나씩 최대 20개 붙여 넣으면 5분~7일 간격으로 순서대로 또는 무작위로 바뀌며, '지금 다음 배경화면으로'도 쓸 수 있습니다. 잘못된 링크는 그 링크만 빠지고, 창이 숨겨져 있는 동안은 바뀌지 않으며(돌아오면 따라잡음), 기본값은 꺼짐입니다 (issue #61) |
+| 🔁 **배경화면 순환** | '이미지 URL' 배경화면에서 **링크 목록**(http/https 이미지 링크를 한 줄에 하나씩 최대 20개) 또는 **로컬 폴더**(경로 입력, 이 폴더와 최대 3단계 실제 하위 폴더의 jpg / png / webp / gif / avif / bmp를 읽으며 HEIC, SVG, 숨김 폴더, 심볼릭 링크는 제외, 폴더에서는 '순서대로'가 '폴더 이름순'이 되고, 나중에 넣은 사진도 자동 포함)를 이미지 출처로 골라 5분~7일 간격으로 순서대로 또는 무작위로 바꾸며, '지금 다음 배경화면으로'도 쓸 수 있습니다. 폴더는 플러그인의 호스트 부분이 읽고 선택한 폴더 안의 이미지에만 닿을 수 있습니다. 잘못된 링크나 읽을 수 없는 이미지는 그것만 빠지고, 창이 숨겨져 있는 동안은 바뀌지 않으며(돌아오면 따라잡음), 기본값은 꺼짐입니다 (issue #61) |
 | 🔤 **불투명한 내부 표면** | 카드, 입력창, 메시지 버블이 항상 읽기 쉽게 유지됩니다 — 바랜 느낌 없음 |
 | ↩️ **기본값 복원** | 한 번의 클릭으로 DSH 기본 모습 (시스템 팔로우)으로 복귀 |
 | 💾 **세 겹 저장** | skin & wallpaper를 `localStorage` **+ 호스트 파일**에 저장 — 새로고침은 물론 DSH Desktop이 실행마다 받는 새 포트도 견딥니다 |
 
 ---
+
+## 🔬 컴포지터 예산 (issue #110)
+
+블러는 "더 무거워 보인다"가 아닙니다. **반투명 패널 하나가 곧 오프스크린 합성 한 번**이고, 창을 두 개 띄우면 두 배가 됩니다. 그래서 여기에는 숫자가 있습니다:
+
+```sh
+npm run compositor:audit        # 지점별: 줄 번호 / 블러 반경 / 선택자
+```
+
+(저장소에서 실행 — npm 패키지에는 런타임만 들어 있고 scripts/는 포함되지 않습니다)
+
+출시되는 브라우저 절반의 실측: **`backdrop-filter` 패널 6개**(호스트 질문 카드 24px, 할 일/큐 독 20px, 우리 모달 14px, 입력창 14px, `/` 명령 메뉴 14px, 리퀴드 글래스 34px; 감사는 `none` 저전력 가드 2개를 더 세어 선언은 총 8개), **radial-gradient 40곳**, **`requestAnimationFrame` 2개 루프**, 그리고 **배경 레이어의 전체 화면 `filter: blur()`**("블러 채우기"에서는 더 두꺼운 bleed 후광까지) — 마지막 항목이 가장 큰 비용인데, CSS가 아니라 JS가 인라인 스타일로 쓰기 때문에 CSS만 읽는 감사는 놓칩니다(저희 첫 버전이 정확히 그랬습니다). `tests/compositor_budget.test.cjs`가 이 숫자들을 붙잡고 있어, 패널을 늘리거나 반경을 키우려면 diff에서 예산표와 이유를 함께 고쳐야 합니다.
+
+**증명하는 것**: 이 빌드가 *선언*한 패널 수와 두께, 그리고 저전력 스위치가 그것들을 정말 덮는지(의사 요소와 배경 레이어 포함).
+**증명하지 못하는 것**: 지금 당신의 기계에서 몇 개가 합성되는지 — 창 수, 외부 모니터, 드라이버, 현재 마운트된 면에 달려 있습니다.
+
+**버벅이면 먼저 저전력**(설정 → 유리): 페이지의 **모든** `backdrop-filter`(`*::before` / `*::after` 포함)와 배경 블러를 끕니다. "창 두 개면 끊긴다"를 위한 이 플러그인의 유일한 레버입니다.
+
+**쓸모 있는 성능 보고에 담아 주세요**: ① 저전력 켜고/끈 느낌, ② `chrome://gpu`의 Compositing 항목, ③ 동시에 띄운 창 수와 화면 수. 관리자 책상에는 M4가 없습니다 — 정적인 절반은 저희가 재지만, 런타임 절반은 당신의 숫자가 필요합니다.
 
 ## 🧩 어떤 종류의 플러그인인가요
 
@@ -177,7 +196,7 @@ DeepSeek Harness의 모토는 *everything is a plugin*입니다: models, tools, 
 
 - **설치 명령어 = 공식 명령어**: `dsh plugin --profile web add dsh-dream-skin`
 - **공식 확장 포인트 사용**: `ctx.theme` (테마 등록), `ctx.theme.overrideTokens` (오버라이드 레이어),
-  `ctx.slots` (전용 **Settings → Theme / Appearance** 섹션에 UI 마운트).
+  `ctx.slots` (전용 **Settings → 个性化皮肤** 섹션에 UI 마운트).
 - **Manifest 계약이 공식 패키지와 일치**: `dsh.bundle` + `dsh.client` + `exports["./client"]`.
 
 즉, 변두리 스크립트를 설치하는 것이 아닙니다 — DSH 공식 플러그인 시스템 안의 표준 skin 플러그인입니다.
@@ -191,7 +210,7 @@ DeepSeek Harness의 모토는 *everything is a plugin*입니다: models, tools, 
 dsh plugin --profile web add dsh-dream-skin
 # 2. restart
 dsh web
-# 3. open Settings → Theme / Appearance → pick a skin → done.
+# 3. open Settings → 个性化皮肤 → pick a skin → done.
 ```
 
 > 게시된 npm 패키지를 설치합니다 — 클론 없음. `dsh plugin add`가 workspace 오류를 보고하면 `-w`를 추가하세요.
@@ -249,7 +268,7 @@ dsh web
 dsh --profile web --dump-config | grep -A2 dream-skin   # a dream-skin loader entry should appear
 ```
 
-**Settings → Theme / Appearance**를 열면 **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, **Theme Packs** 행이 보입니다.
+**Settings → 个性化皮肤**를 열면 **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, **Theme Packs** 행이 보입니다.
 
 > 단독 `add`에는 `-w` (workspace) 플래그가 필요합니다. 모든 profile이 `pnpm-workspace.yaml`을 포함하고 있어
 > pnpm이 profile 디렉터리를 workspace root로 취급하기 때문에, 단독 add는 `ERR_PNPM_ADDING_TO_ROOT` 오류로 실패합니다.
@@ -334,7 +353,7 @@ DSH의 테마 시스템은 token 기반입니다: web shell이 `--dsw-*` 디자�
   3. wallpaper를 `z-index:-1` 고정 배경으로 렌더링하고 `ctx.theme.overrideTokens(...)`를 쌓아
      메인 캔버스(`--dsw-alias-bg-base`)와 사이드바(`--dsw-specific-sidebar-fill`)를 반투명하게 만듭니다;
   4. `theme/change`를 수신해 skin / scheme 전환 시 wallpaper wash를 다시 칠합니다;
-  5. 전용 **Settings → Theme / Appearance** 섹션(`settings.section`)을 등록하고 다섯 가지 기능 행을
+  5. 전용 **Settings → 个性化皮肤** 섹션(`settings.section`)을 등록하고 일곱 가지 기능 행을
      `settings.dreamSkin.item` 슬롯 아래에 마운트합니다.
 
 각 skin은 `colorScheme` (`light`/`dark`)을 지니고, 이 플러그인이 그것을 자신의 루트 요소 `<html>`에

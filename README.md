@@ -1,5 +1,5 @@
 <p align="center">
-  <strong>中文</strong> · <a href="./docs/i18n/README.en.md">English</a> · <a href="./docs/i18n/README.ja.md">日本語</a> · <a href="./docs/i18n/README.ko.md">한국어</a> · <a href="./docs/i18n/README.es.md">Español</a> · <a href="./docs/i18n/README.fr.md">Français</a> · <a href="./docs/i18n/README.de.md">Deutsch</a> · <a href="./docs/i18n/README.ru.md">Русский</a>
+  <strong>中文</strong> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.en.md">English</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.ja.md">日本語</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.ko.md">한국어</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.es.md">Español</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.fr.md">Français</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.de.md">Deutsch</a> · <a href="https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/i18n/README.ru.md">Русский</a>
 </p>
 
 <div align="center">
@@ -41,19 +41,19 @@
 
 ## 📸 实机截图
 
-> 真机效果，非概念图。左：应用皮肤后的 DSH 界面；右：设置里的「外观 / Theme」分节。
+> 真机效果，非概念图。左：应用皮肤后的 DSH 界面；右：设置里的「个性化皮肤」分节。
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/preview.png" alt="DSH 皮肤实机预览" width="46%"/>
   &nbsp;&nbsp;
-  <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/settings.png" alt="设置中的外观分节" width="46%"/>
+  <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/settings.png" alt="设置中的「个性化皮肤」分节" width="46%"/>
 </p>
 
 ---
 
 ## 🎨 玩法一：8 套预设皮肤（Mirage 幻梦系列）
 
-> **开箱即用的优雅。** 在 **设置 → 外观（Theme）** 一键切换。下列预览由各皮肤的**真实 token + 专属弥散光背景**生成——所见即所得，点开可放大查看精致材质。
+> **开箱即用的优雅。** 在 **设置 → 个性化皮肤** 一键切换。下列预览由各皮肤的**真实 token + 专属弥散光背景**生成——所见即所得，点开可放大查看精致材质。
 
 <table>
   <tr>
@@ -63,7 +63,7 @@
     <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/ember.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/ember.png" width="230" alt="ember"/></a><br/><b>ember</b> · 🔥 余烬橙<br/><sub>唯一暖色暗皮肤：焦琥珀 + 深可可底，暖而不脏</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/midnight.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/midnight.png" width="230" alt="midnight"/></a><br/><b>midnight</b> · 🌚 午夜黑<br/><sub>刻意消色差的 OLED 纯黑，最克制的沉浸</sub></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/midnight.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/midnight.png" width="230" alt="midnight"/></a><br/><b>midnight</b> · 🌚 子夜黑<br/><sub>刻意消色差的 OLED 纯黑，最克制的沉浸</sub></td>
     <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/ivory.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/ivory.png" width="230" alt="ivory"/></a><br/><b>ivory</b> · 📐 iOS 扁平<br/><sub>暖纸感画布 + iOS 蓝，白阶梯精排不刺眼</sub></td>
     <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/mist.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/mist.png" width="230" alt="mist"/></a><br/><b>mist</b> · 🧊 干净明亮<br/><sub>唯一真半透明液态玻璃：六层 alpha 表面，模糊 8px</sub></td>
     <td align="center"><a href="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/rose.png"><img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/previews/rose.png" width="230" alt="rose"/></a><br/><b>rose</b> · 🌸 Material 粉<br/><sub>玫瑰纸感 + 品牌洋红，红色信号仍归红色</sub></td>
@@ -85,12 +85,12 @@
 
 | 能力 | 玩法二 · 你能做什么 |
 |------|------|
-| 🖼️ **自定义壁纸 2.0** | 本地图 / **图片 URL** / **渐变预设**；附带**透明度 / 模糊 / 填充方式**（裁剪填满 · 完整显示 · 模糊填充），每套皮肤还**自动建议**一张渐变，可**自动弱化**（聚焦任务时降低干扰） |
+| 🖼️ **自定义壁纸 2.0** | 本地图 / **图片 URL** / **渐变预设**；附带**透明度 / 模糊 / 填充方式**（裁剪填充 · 完整显示 · 模糊填充；后两档里竖图自动并排平铺），每套皮肤还**自动建议**一张渐变，可**自动弱化**（壁纸不透明度最高 45%） |
 | 🌈 **每用户强调色 Accent** | 为当前皮肤叠加自定义品牌强调色（`overrideTokens` 层，不动皮肤本身），**12 个典型色块一键选色** + 选色盘 + 随机 + 恢复主题色 |
 | 📦 **主题包导入 / 导出 / 分享** | 一个 `*.dsh-theme.json` = manifest + 全套 tokens，可**导入文件**、**一键应用**、**复制分享链接**（编码进 URL hash） |
 | 🪟 **弹窗不透明度** | 滑块控制下拉菜单 / 浮层 / 弹窗的底填充透明度，跟随持久化保存；凡用「弹层底色」令牌铺底的面（设置面板、插件管理、轨迹图 tooltip、卡片浮层等）共享一层 92% 可读性下限，滑杆拉到底也不读穿；下拉菜单与遮罩两条腿仍是全量程 |
 | 🧩 **本地主题包库** | 导入的主题包集中展示，**应用 / 收藏 / 移除** 一键完成 |
-| 🎲 **换一个试试（surprise me）** | 随机换一个和你当前不同的主题；**收藏**喜欢的皮肤快速切换 |
+| 🎲 **随机换一个（surprise me）** | 随机换一个和你当前不同的主题；**收藏**喜欢的皮肤快速切换 |
 | ✅ **校验 + 回滚** | 导入时校验格式 / 必填 token / 颜色合法性；失败或移除时安全回退，不做破坏性更改 |
 
 > 一切都叠加在预设之上，**随开随关、一键还原**到 DSH 内置外观——大胆去试，不会弄坏什么。
@@ -148,18 +148,37 @@ dsh plugin --profile web add dsh-dream-skin && dsh web
 
 | 能力 | 说明 |
 |------|------|
-| 🎨 **8 套主题预设（Mirage 幻梦）** | 在 **设置 → 外观（Theme）** 一键切换，浅色 / 深色兼顾 |
-| 🖼️ **自定义壁纸** | 上传本地图（自动压缩 ≤2MB），调节**透明度 / 模糊 / 填充方式**（裁剪填满 / 完整显示 / 模糊填充） |
+| 🎨 **8 套主题预设（Mirage 幻梦）** | 在 **设置 → 个性化皮肤** 一键切换，浅色 / 深色兼顾 |
+| 🖼️ **自定义壁纸** | 上传本地图（自动压缩 ≤2MB），调节**透明度 / 模糊 / 填充方式**（裁剪填充 / 完整显示 / 模糊填充）；选中图片后可再调**取景**（水平/垂直偏移 ±100%、缩放 50–300%，偏移以视口为单位，图片可以整张移出画面） |
 | 🧊 **玻璃材质（毛玻璃 / 液态玻璃）** | 一键切换玻璃质感，透明度滑杆**越右越透**；模糊一个旋钮同时驱动壁纸与玻璃表面 |
 | 🪫 **低功耗模式** | 设置 → 玻璃效果里一个勾选：关闭全部玻璃模糊与壁纸模糊，把大块半透明面变成平涂。给「两块窗口同开就掉帧 / GPU 占用高」的机器一个开关（issue #110）；**三态**：没动过勾选 = 自动跟随系统的「减少透明度」（macOS 辅助功能 → 显示 → 减少透明度），勾过 = 固定住你的选择，行上可「交还给自动」。#110 的 M4 实测：空闲 GPU 23% → 11%，快速滚动 75-80% → 60-65% |
 | 🖼️ **开箱即用的出厂配置** | 首次安装即带完整美化配置：星云皮肤 + 内置壁纸 + 调好的玻璃数值，装完重启就能用 |
-| 🌤️ **必应每日壁纸（预置）** | 高级壁纸预填必应每日一图接口，点「应用链接」即可（重复点会**强制重新拉图**，不会被浏览器缓存挡回旧图）；也支持任意图片 URL + 定时自动更新 |
-| 🔁 **壁纸轮换** | 高级壁纸选「图片链接」后，可贴入最多 20 条 http/https 图片链接（每行一条），按 5 分钟到 7 天的间隔顺序或随机切换，也可点「立即换下一张」。坏链接只丢它自己、不阻断其他条目；窗口隐藏时不切换，回到前台补上；默认关闭（issue #61） |
+| 🌤️ **必应每日壁纸（预置）** | 「背景与壁纸」选「固定图片 → 图片链接」时预填必应每日一图接口，点「保存」即可（重复点会**强制重新拉图**，不会被浏览器缓存挡回旧图）；也支持任意图片 URL + 定时更新缓存 |
+| 🔁 **壁纸轮换** | 「背景形式」选「图片轮播」后，图片来源可在**图片链接**（最多 20 条 http/https 图片链接，每行一条）或**本地文件夹**（填文件夹路径，读这一层和往下最多三层真实子文件夹里的 jpg / png / webp / gif / avif / bmp，不含 HEIC、SVG、隐藏文件夹和符号链接；新放进去的照片自动加入）之间选一个图源，按 5 分钟到 7 天的间隔顺序或随机切换（文件夹图源下顺序即「按目录名字」：先播文件夹自己的图，再按名字逐个子文件夹播完），也可点「切换到下一张」。文件夹由插件的宿主部分读取，只能读到所选文件夹里的图片。坏链接或打不开的图片只丢它自己；窗口隐藏时不切换，回到前台补上；默认关闭（issue #61） |
 | 🔤 **内层不透明** | 卡片、输入框、消息气泡不被壁纸盖住，可读性优先 |
 | ↩️ **默认还原** | 一键回到 DSH 内置外观（跟随系统） |
 | 💾 **三层持久化** | 皮肤与壁纸存 `localStorage` **+ 宿主侧 `dream-skin.json`**，刷新不丢；**桌面版每次换端口、重启也不丢** |
 
 ---
+
+## 🔬 合成器预算（issue #110）
+
+模糊不是"看着更重"——**每一块磨砂面都是一次离屏合成**，两块窗口同开就是两倍。所以这一项有数可查：
+
+```sh
+npm run compositor:audit        # 逐处：行号 / 模糊半径 / 所在选择器
+```
+
+（在仓库里跑——npm 包只带运行时，不含 scripts/）
+
+当前发货的浏览器半边实测：**6 块 `backdrop-filter` 面板**（宿主的提问卡 24px、待办/队列坞 20px；我方的模态卡 14px、输入框 14px、`/` 命令面板 14px、液态玻璃 34px；另有 2 条 `none` 低功耗守卫，审计合计 8 条声明）、**40 处 radial-gradient**、**2 个 `requestAnimationFrame` 循环**，外加**壁纸层的全屏 `filter: blur()`**（"模糊填充"时还有一层更厚的 bleed 光晕）——最后这笔是最大的一层，它由 JS 写在行内样式上，**不在样式表里**，所以只读 CSS 的审计会把它漏掉（第一版就是这么漏的）。这些数字由 `tests/compositor_budget.test.cjs` 看住：多一块、厚一档，都要在 diff 里改预算表并写理由。
+
+**它能证明什么**：这个版本**声明**了几块面板、每块多厚，以及低功耗开关是否真的覆盖了它们（含伪元素与壁纸层）。
+**它不能证明什么**："你的机器此刻合成了几块"——那取决于窗口数、外接屏、驱动，以及当前挂了哪些面板。
+
+**觉得卡，先开低功耗**（设置 → 玻璃效果）：它会把页面上**每一个** `backdrop-filter`（含 `*::before` / `*::after`）和壁纸那层模糊一起关掉。这是本插件为"两块窗口同开就掉帧"准备的唯一开关。
+
+**报性能 issue 时最有用的三样**：① 开 / 关低功耗各一次的实际感受；② `chrome://gpu` 里 Compositing 那一段；③ 同时开了几个窗口、几块屏。维护者手上没有 M4 机器——静态那一半我们能自己量，动态那一半只能靠你那边。
 
 ## 🧩 它是什么形式的插件
 
@@ -182,7 +201,7 @@ DeepSeek Harness 的口号是「一切皆插件」：模型、工具、沙箱、
   `pnpm add dsh-dream-skin@<确切版本号>`（实测 2.3 秒通过，pnpm 会自行把该版本追加进 `minimumReleaseAgeExclude`）。
   **版本号必须写死**：老 profile 的 `^9.x` 按 semver 覆盖不到 10.x，而发布 24 小时内不带版本号的命令会被 pnpm 冷静期退回旧版。
 - **调用的是官方扩展点**：`ctx.theme`（注册主题）、`ctx.theme.overrideTokens`（叠加层）、
-  `ctx.slots`（把 UI 挂进独立的 **设置 → 外观 / Theme** 分节）。
+  `ctx.slots`（把 UI 挂进独立的 **设置 → 个性化皮肤** 分节）。
 - **manifest 契约与官方一致**：`dsh.bundle` + `dsh.client` + `exports["./client"]`。
 
 也就是说：**你装的不是一个旁门左道的脚本，而是 DSH 官方插件体系里的标准皮肤插件。**
@@ -196,7 +215,7 @@ DeepSeek Harness 的口号是「一切皆插件」：模型、工具、沙箱、
 dsh plugin --profile web add dsh-dream-skin
 # 2. 重启
 dsh web
-# 3. 打开 设置 → 外观（Theme）→ 皮肤，挑一套 → 完。
+# 3. 打开 设置 → 个性化皮肤 → 主题皮肤，挑一套 → 完。
 ```
 
 > 装的是 npm 已完成发布的正式包，无需 clone。若 `dsh plugin add` 报 workspace 相关错误，补一个 `-w` 即可。
@@ -256,7 +275,7 @@ dsh web
 dsh --profile web --dump-config | grep -A2 dream-skin   # 应出现 dream-skin loader 条目
 ```
 
-打开 **设置 → 外观（Theme）**，即可看到「皮肤」「强调色」「壁纸 / 高级壁纸」与「主题包」等行。
+打开 **设置 → 个性化皮肤**：自 11.1.0 起这一节分成四个分区——**主题与配色**（皮肤、强调色）、**玻璃效果**（材质、各面透明度、低功耗）、**背景与壁纸**（背景形式、图片来源、轮播、填充与取景）、**导入与导出**（主题包）。
 
 > `-w` 标志在裸 `add` 时必需：每个 profile 自带 `pnpm-workspace.yaml`，pnpm 会把它当作 workspace 根，裸加报错
 > `ERR_PNPM_ADDING_TO_ROOT`。若已加过 `-w`，后续用现有 workspace 即无需重复。
@@ -291,7 +310,7 @@ dsh web   # 重启生效
 > ```
 >
 > 这不是新缺陷，是**旧修复没送达**——排查这类"我明明更新了却没变化"请先核对实装版本号，
-> 步骤见 [docs/publishing-to-npm.md](./docs/publishing-to-npm.md) 第九节。
+> 步骤见 [docs/publishing-to-npm.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/publishing-to-npm.md) 第九节。
 
 **卸载**：
 
@@ -306,27 +325,53 @@ dsh web   # 重启后恢复官方外观
 
 | 项 | 值 |
 |------|-----|
-| DeepSeek Harness (`dsh`) | **此 dev-portable 本地候选仅适配 `0.2.2-alpha.3`**（`engines.dsh` 精确约束；`0.2.2-alpha.2`、`0.2.2-alpha.4`、`0.2.2` 均由宿主拒绝）。历史 npm 发行版的跨代兼容声明不适用于此候选；peer 自身的范围仍为 `>=0.1.0-rc.6 <0.3.0-0`，但 `engines.dsh` 优先阻断其他宿主。**宿主升级后皮肤消失但插件显示已装？** 核对实际安装包的 `engines.dsh`、宿主版本与组合层；不要将强制覆盖当作验收。显式覆盖命令 `dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>` 需**用户自担风险的显式覆盖**，不是推荐做法，见 [docs/desktop-support.md](./docs/desktop-support.md)。 |
-| Node.js | `>=24.9.0`（目标 DSH 下限） |
+| DeepSeek Harness (`dsh`) | **同一构建兼容三代宿主**：`0.1.0-rc.6` ~ `0.1.x`（稳定版）与 `0.2.0-rc.1` / `0.2.x`（peer 已放宽为 `>=0.1.0-rc.6 <0.3.0-0`，宿主换代由运行时能力探测兜底）。**宿主升级后皮肤消失但插件显示已装？** 多半是 peer 窗口把整包跳过了——应急出路：`dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>`（**用户自担风险的显式覆盖**，不是推荐做法），详见 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md) |
+| Node.js | `>=18` |
 | 浏览器 | 现代 Chromium / WebKit（依赖原生 CSS 变量与 `matchMedia`） |
-| 桌面端 | **第三方 DSH Desktop 壳**：已适配并实机复核（issue #50/#51/#55）。**官方 DSH Desktop**：证据只支持"**预期可加载**"，不支持"已支持"——profile 目录与"壳能加载本插件"这两件事本机已实测（装进 `~/.dsh/profiles/desktop`，用户重启壳后加载，活页读到过我方材质表；路径与读数见 `docs/publishing-to-npm.md` 8.4 与 `docs/desktop-support.md`），但**跨重启的设置持久化本机从未验证**，故本文档**不给**可复制的桌面安装命令。<!-- desktop-claim: load-expected-unverified -->`--profile` 取值必须用宿主**自带**的模板名，照抄第三方文档会装进空壳 profile；判断依据见 **[docs/desktop-support.md](./docs/desktop-support.md)** |
+| 桌面端 | **第三方 DSH Desktop 壳**：已适配并实机复核（issue #50/#51/#55）。**官方 DSH Desktop**：证据只支持"**预期可加载**"，不支持"已支持"——profile 目录与"壳能加载本插件"这两件事本机已实测（装进 `~/.dsh/profiles/desktop`，用户重启壳后加载，活页读到过我方材质表；路径与读数见 `docs/publishing-to-npm.md` 8.4 与 `docs/desktop-support.md`），但**跨重启的设置持久化本机从未验证**，故本文档**不给**可复制的桌面安装命令。<!-- desktop-claim: load-expected-unverified -->`--profile` 取值必须用宿主**自带**的模板名，照抄第三方文档会装进空壳 profile；判断依据见 **[docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md)** |
 
-> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。`0.2.0-rc.1` 起宿主按 peer 范围在 boot 阶段**整包跳过**不兼容插件，`engines.dsh` 精确约束是本候选的对外兼容闸门；peer 仅声明插件依赖的客户端包，不能代替目标宿主的整包准入检查。**但宿主闸门只认 `@deepseek-ai/dsh` 前缀的 peer**：`@deepseek-ai/cordis` 与 `react` **不参与**宿主兼容判定（由包管理器的 semver 解析单独把关）。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](./docs/desktop-support.md)。
+> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。`0.2.0-rc.1` 起宿主按 peer 范围在 boot 阶段**整包跳过**不兼容插件，peer 窗口即本插件的对外兼容窗口，由回归门强制与 manifest 一致。**但宿主闸门只认 `@deepseek-ai/dsh` 前缀的 peer**：`@deepseek-ai/cordis` 与 `react` **不参与**宿主兼容判定（由包管理器的 semver 解析单独把关）。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md)。
 
-> **第三方目录（DSH-Store）现状**：`AI-Scarlett/DSH-Store#1411` 曾把本插件标为 catalog blocked。其中「`lib/client.js` 超过其审核面单文件上限」一条，已由对方 2026-10-15 的追评收回，原文与正文 sha256 存档在 [`docs/evidence/dsh-store-1411-followup-2026-10-15.md`](./docs/evidence/dsh-store-1411-followup-2026-10-15.md)；其追评留下的「扫描器证明不了 `require` 的有限调用集」由 10.16.0 处理（全文见 [docs/release-notes.md](./docs/release-notes.md)）。**本仓库不承诺收录状态会变绿**——是否放行取决于对方的审查流程。
+> **第三方目录（DSH-Store）现状**：`AI-Scarlett/DSH-Store#1411` 曾把本插件标为 catalog blocked。其中「`lib/client.js` 超过其审核面单文件上限」一条，已由对方 2026-10-15 的追评收回，原文与正文 sha256 存档在 [`docs/evidence/dsh-store-1411-followup-2026-10-15.md`](./docs/evidence/dsh-store-1411-followup-2026-10-15.md)；其追评留下的「扫描器证明不了 `require` 的有限调用集」由 10.16.0 处理（全文见 [docs/release-notes.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/release-notes.md)）。**本仓库不承诺收录状态会变绿**——是否放行取决于对方的审查流程。
 
 <details>
-<summary><b>📜 逐版本更新记录（10.23.0 → 9.9.0）</b></summary>
+<summary><b>📜 逐版本更新记录（11.2.0 → 9.9.0）</b></summary>
 
-**版本 10.23.1（本地候选，未发布）**：本分支当前仅锁定 DSH `0.2.2-alpha.3`（`engines.dsh` 精确约束），删除目标宿主已移除的 `dsh-client-runtime` 声明/回退，并将持久化路由交由 Connection 做浏览器会话鉴权。回归门 571 条：质量审计 **229/229**（217 调色 + 12 工艺）。目标宿主的 `_fade` 已移除、侧栏内边距从 12px 变为 8px；旧版 wash 中依赖已移除元素的夹具不在目标契约内，`DSH_WASH_STRICT=1 npm run wash:check` 在目标上改量编译版侧栏 CSS 的脚区与未换肤对照（普通态/水洗态）及桌面 underlay。删除脚区负 margin/padding 布局覆盖，保留局部着色重置；隔离 Chromium 的脚区、内部按钮和诱饵计算样式及点击均已测，包含负 margin 反例。这不是完整 DSH Web DOM 或 Windows Portable 活页验收；旧版跨代兼容声明不适用于本候选。历史 10.16.1 记录见 [docs/release-notes.md](./docs/release-notes.md)。
+**版本 11.2.1（本地候选，未发布）**：回归门 **728** 条、质量审计 **229/229**（217 调色 + 12 工艺）是静态门数量，不代表本候选执行结果；以作者缓存提交 2c0bae4 为基线整合 dev-portable 的 Connection 认证、目标 rc.1 wash 门和上游 11.2.0 功能；仅以隔离候选测试报告声明兼容，不沿用历史跨代兼容承诺。
 
-**版本 10.23.0（2026-10-23）**：回归门 **571/571**、质量审计 **229/229**（217 调色 + 12 工艺）。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.23.0`。逐版本全文（含当时的实测读数、反向破坏记录与边界）已迁到 **[docs/release-notes.md](./docs/release-notes.md)**，原文未改。
+**版本 11.2.0（2026-11-02）**：**#130 按报告者的诊断重做（我 10.30.1 那版是错的）+ 采纳 @JularDepick 的 PR #133（轮播文件夹走宿主自己的目录选择器）。** #130 错在三处：① 我把 `data-plugin-*` 四个容器塞进**弹窗玻璃规则** ⇒ 插件页填充跟着「弹窗不透明度」走，语义不对；② 那四个锚点在官方 CSS 里**只有布局不画背景**，真正上色的是读 `--dsw-alias-bg-layer-1/2/3` 的哈希类；③ 注册表面板是 `createPortal` 挂到 `body` 的（`[data-install-registry]`），10.30.1 从头到尾没碰到它。新实现把三个 layer token 在**两个根**上重定义，权重与画布 wash **同一个源**（含自动弱化 45% 上限），原色快照放 `html[wash]` 以免自定义属性成环。门也跟着改：`tests/client.plugin_page.test.cjs` 3→6（原门把错的契约钉住了），5 组变异腿。#133 走 `ctx.get("uiWorkspace").pickDirectory()`（宿主产物实测签名 `Promise<string|null>`），能力缺失/取消/失败三种出口分开，手输回退，四类拒绝各一句，路径表取代 chip，11 新键 × 8 语言，7 条用例（2 变异腿）。回归门 **728** 条（718→728），质量审计 **229/229**（217 调色 + 12 工艺），`backdrop-filter` 声明数没涨。**边界**：#130 的**像素表现仍无活页目视**（报告者也这么声明），合进主干是为了给验证一个靶子；`lib/client.js` 597,829 B、天花板 592 KiB、余量只剩 **8,379 B（1.4%）**——连续两版各抬一档，下次先量或先瘦身；本机另有 7 条宿主/浏览器耦合的门因全局宿主今晚被升到 `0.2.1-rc.5` 而红（在不含本次合并的提交上复跑证实与代码无关），登记表/判定表重取是下一轮的活。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@11.2.0`。
+
+**版本 11.1.1（2026-11-01）**：**修一条用户实测报的 bug——选了「固定图片」后拖「壁纸模糊度」滑杆，画面完全不动。** 定位清楚：不是 11.1.0 的回归，是 10.21.1 起低功耗模式按 issue #110 的设计把壁纸层的 `filter: blur()` 整个摘掉了；这台机器 Windows「透明度效果」= 关（注册表 `EnableTransparency=0`）、Chromium 实测 `prefers-reduced-transparency: reduce` 为 true、状态文件里没有显式的 `performance` 键 ⇒ 一直在**自动低功耗**里，而滑杆照写值、渲染层拒绝应用，行上没有任何说明——正是本仓库自己声明的不变式（#55「有反馈、无效果」）漏了这条路。修法：该行走 11.1.0 新加的 `Slider#note` 通道显示「低功耗模式下不生效」（8 语言），值仍可拖、关掉低功耗立刻生效。新增 2 条用例（显式钉住 / 自动跟随系统两种形态 + 断言邻居「壁纸能见度」不该喊 + 一条摘掉 note 的变异腿）。回归门 **718** 条（716→718；本版相关门 104/104 全绿。本机另有 4 条按设计翻红，起因是我启动桌面壳时它把**全局**宿主升到 `0.2.1-rc.3`，冻结的宿主登记表/判定表需要重取——归属在干净 worktree 上实测过，与本版代码无关，详见 CHANGELOG 第四节），质量审计 **229/229**（217 调色 + 12 工艺），合成器预算不变。**边界**：同类还有一处没修——填充方式「模糊填充」的渗色层同样被低功耗摘掉，chip 组没有 note 通道，另开一版；要真的看到模糊仍需手动关掉低功耗（本次没改自动策略，因为 #110 的 GPU 代价是真的）。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@11.1.1`。
+
+**版本 11.1.0（2026-11-01）**：**采纳 @JularDepick 的 PR #132——设置页从一条扁平长栏重做成四个分区（主题与配色 / 玻璃效果 / 背景与壁纸 / 导入与导出），8 个滑杆共用一套 `Range`，窄窗口（≤680px）把行式重排，另加提示面、色井草稿与三个行级原语。** 这正是我们在 #131 要求拆分后回来的那一半：滑杆本体与 10.30.0 合入的 #128 逐字节相同（实测 `function Range(` 起 66 行 diff 为 0），改的只有 `Slider` 把画滑轨的职责交出去；#131 夹带的文件夹选择器脚手架已由作者自己删掉。新增 `tests/client.settings_ui.test.cjs`（**70 条，其中 25 条变异腿**）+ `tests/fixtures/settings-render.cjs`——本仓库第一次把设置整节渲染成可遍历的树来测（此前所有 UI 用例都把 `jsx` 桩成 `() => 0`）。文案：`裁剪填满`→`裁剪填充`、`Cover`→`Crop to fill`，注册给宿主的设置分节名从 `Theme / 外观` 改成中文-only 的 `个性化皮肤`（宿主原样渲染 slot label），11 份文档 57 行"去设置哪一节"跟着改成真话。回归门 **716/716**（646→716），质量审计 **229/229**（217 调色 + 12 工艺），合成器预算一项没涨（6 块面板 / 8 条声明 / 40 渐变 / 2 个 rAF / 2 处行内模糊）。**边界**：`lib/client.js` 539,026 → **580,314 B**，天花板按 32 KiB 一档抬到 576 KiB，余量只剩 **9,510 B（1.6%）**；新用例是渲染级不是浏览器级（fixture 自己写明没有 React 协调器，点击后才出现的控件与定时器行为测不到）；窄屏档与整页外观**未做活页目视**；README 的 `docs/screenshots/settings.png` 仍是重构前的扁平版式。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@11.1.0`。
+
+**版本 10.31.0（2026-10-31）**：**修 #131 评审顺带发现的三处 README 参考数字。** 设置行 **5→7**（`settings.dreamSkin.item` 实际注册 7 处）；合成器面板仍是 **6 块**，但枚举补齐第 6 块「`/` 命令面板」，并写清「另有 2 条 `none` 低功耗守卫，审计合计 8 条声明」；自动弱化文案改为「壁纸不透明度最高 45%」（与 10.30.1 的 UI 一致）。新增 `tests/docs.reference_counts.test.cjs`（3 条）把行数与面板/声明数钉在 bundle 和审计上。回归门 **646/646**（643→646），质量审计 **229/229**（217 调色 + 12 工艺）。**边界**：填充方式在 main 上仍是「裁剪填满」，与 UI 一致；#131 分支把它改成「裁剪填充」，合并那条时再同步。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.31.0`。
+
+**版本 10.30.1（2026-10-30）**：**修 #129 / #130 两条反馈。** #129 是标签误导：自动弱化的代码方向正确（滑杆是透明度，`Math.min(opacity, 0.45)` 把壁纸不透明度封顶在 45%），旧文案「聚焦任务时」与实际「始终生效」不符，8 种语言已改成「壁纸不透明度最高 45%」；不要改成 `Math.max`，那会让淡壁纸反而变浓。#130 给宿主新的插件管理页补上表面：官方 `@deepseek-ai/dsh-client-ui-plugin-manager@0.2.1-rc.5` 的 `data-plugin-group` / `-item-detail` / `-detail` / `-rows` 加入同一条弹窗玻璃规则（跟随「弹窗透明度」，不新增模糊声明），页面根在壁纸激活时透明。回归门 **643/643**（640→643：新文件 `tests/client.plugin_page.test.cjs` +3），质量审计 **229/229**（217 调色 + 12 工艺）。**边界**：#130 的视觉未在 0.2.1-rc.5 活页目视（本机 0.2.0-rc.1 没有该页），规则按官方包 DOM 编写，请报告者回填。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.30.1`。
+
+**版本 10.30.0（2026-10-30）**：**采纳外部贡献者 @ppy-web 的 PR #128 —— 8 个设置滑杆统一成同一套自绘 Range（透明原生 `input[type=range]` + 自绘轨道/填充/拇指）。** 保留 `type=range`、min/max/step、键盘方向键/Home/End、`aria-valuetext`、`prefers-reduced-motion` 与 focus-visible 轮廓；轨道点击按位置跳转，拇指拖拽不跳动，预览仍只由指针触发。我们补了 6 条组件级回归测试（`tests/client.slider.test.cjs`）。回归门 **640/640**（10.29.0 为 634，+6），质量审计 **229/229**（217 调色 + 12 工艺）。**边界**：测试是组件级不是浏览器级；`touch-action:none` 会让触屏在滑杆区域起手的纵向滚动被吞掉；没有 forced-colors 兜底；bundle 538,272 B，距 544 KiB 预算余量 18,784 B。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.30.0`。
+
+**版本 10.29.0（2026-10-29）**：**采纳外部贡献者 @ppy-web 的实时预览（PR #126）—— 拖「壁纸透明度 / 壁纸模糊」时，设置面板让出画面。** 调壁纸的时候，设置弹窗和遮罩正好压在对话框上，想确认"这张图会不会影响文字可读性"只能反复开关设置；他的做法是拖动这两个滑杆期间把面板和遮罩藏起来、只把**正在拖的那一行**做成一块浮起的芯片留在画面上，松手/取消/切窗口/`Escape` 都恢复。实现用的是自有属性标记三层节点（`root` / `path` / `row`），**原生滑杆自始至终没被移动或重新挂载**（那会打断正在进行的拖动）；遮罩是弹窗的**兄弟节点**（本机宿主 `0.2.0-rc.1` 的设置页是 `div[role="presentation"]` 里并排放 `mask` 与 `role="dialog"`），所以隐藏范围向上爬到那层包装——只藏弹窗会留下一层压暗的罩子。我复核后去掉了一处：**预览只由指针触发**，不再由方向键触发（给含焦点的子树加 `visibility: hidden` 会让里面获得焦点的元素失焦，键盘用户会"按一下闪一下、再也调不动"）。PR 里第二半（自制滑块外观）这一版**没有采纳**：它只作用于这两行，同一面板另外 6 个滑杆仍是原生控件，一个面板两套样式是设计语言的倒退——已把"要换就 8 行一起换、并去掉与气泡重复的常驻数值"写回 PR 邀请他再来。回归门 **634/634**（10.28.1 为 631，+3 是这条的守卫），质量审计 **229/229**（217 调色 + 12 工艺）。更新请写确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.29.0`。
+
+**版本 10.28.1（2026-10-28）**：**修 #124 —— 聊天输入框里打 `/` 弹出的命令菜单没有自己的背景。** 量了两条渠道的宿主字节：命令菜单（`dsh-client-ui-input-trigger` 的 `MenuView`）的类只声明布局，**没有任何 background / backdrop-filter**，而它渲染进的槽位 `[data-composer-overlay]` 也是 `height:0; position:absolute`——宿主用不透明主题时被输入框挡住，我们的输入框是玻璃，聊天文字就直接透上来了。所以现在由插件给这个面**上色**：`[data-composer-overlay] > *` 用我们自己的变量（跟着「弹窗透明度」滑杆走），模糊跟同一个玻璃旋钮；低功耗下模糊被全局关掉，这条通道也随之抬到低功耗地板，不会变成"既平又透"。**旧宿主（0.2.0-rc.1）不盖这个属性 ⇒ 规则在那条线上是空转，不是回归**（新属性在 0.2.1-rc.3 才有）。回归门 **631/631**（10.28.0 为 628，+3 是这条的守卫），质量审计 **229/229**（217 调色 + 12 工艺）。合成器预算随之 **6 → 7 块面板**（真多了一次离屏合成，理由写在预算表里）。更新请写确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.28.1`。
+
+**版本 10.28.0（2026-10-28）**：**出厂外观换成维护者自己那套参数 —— 新装用户第一次打开看到的就是它。** 壁纸透明度 60%（= `wallpaper-opacity 0.4`，滑杆显示的是 `1 − opacity`）、壁纸模糊 5px、侧边栏 60% + 开启「跟随壁纸」、输入框 60%、毛玻璃——与生成器里的星云默认值逐项对齐。**弹窗保持 0.92 不降到 50%**：一是 `modalOpacity` 的域下限 0.8 来自 issue #67「低于 0.8 的弹窗不再遮住身后页面」，二是这一项在有壁纸时本来就会被抬到 0.92（设置里那句「已到可读性地板」说的就是这件事），发 0.5 与发 0.92 在当前外观上像素等价、只对没有壁纸的用户生效。**壁纸图像不随包发**（那是维护者的私人照片，出厂仍用内置光晕壁纸）。**已有用户一个键都不会被改写**（出厂种子只在键缺席时写入）。其余 7 套皮肤在皮肤选择器里仍用各自调好的数值。回归门 **628/628**（10.27.1 为 627），质量审计 **229/229**（217 调色 + 12 工艺）。更新请写确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.28.0`。
+
+**版本 10.27.1（2026-10-27）**：**给 #110 一个能复算的静态坐标——并把提出这个想法的评审里三处未经实测的前提纠正过来。** 新脚本 `scripts/compositor-audit.cjs` 逐处列出 `backdrop-filter`、模糊半径、渐变层与 rAF 循环（带行号，注释不计），新门 `tests/compositor_budget.test.cjs` 把这些数字钉在声明的天花板上（6 块面板 / 静态半径 ≤40px / 40 处渐变 / 2 个 rAF / 2 处受低功耗守卫的行内模糊）。评审引用的 "40 处 backdrop-filter、31 处 blur()" 是把注释也算进去的计数（实测：6 条标准声明 + 6 条 `-webkit-` 孪生；17 处 `blur(`）；它写的"低功耗只降透明度、不减 blur"**方向是反的**——低功耗关掉的正是页面上全部 `backdrop-filter`。回归门 **627/627**（10.27.0 为 620），质量审计 **229/229**（217 调色 + 12 工艺）。本版**不改一个像素**：新增的是审计、门与 8 份 README 的「合成器预算」一节。更新请写确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.27.1`。
+
+**版本 10.27.0**：**发布包瘦身——随包文档撤出 npm：25→14 个文件、解包 1.11→0.59 MiB（-47%）、压缩包 412→196 KiB（-53%），同时把 README 在 npm 页面上的相对链接死链改成 GitHub 绝对 URL。** 回归门 **620/620**（617→620：新文件 `tests/package.links.test.cjs` +3，钉「随包文档里的相对链接必须指向随包文件或 npm 总是发布的文件」），质量审计 **229/229**（217 调色 + 12 工艺）。完整文档仍在仓库 `docs/`；npm 包只带运行时、README、主题包规范与 Store 存证。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.27.0`。
+
+**版本 10.26.1（2026-10-26）**：**本地文件夹图源现在往下读三层子文件夹，并按「目录名字」轮换——一个文件夹播完再进下一个。** 回归门 **617/617**（610→617：`tests/host.folder.test.cjs` +4、`tests/client.smoke.test.cjs` +2、`tests/client.storage.test.cjs` +1），质量审计 **229/229**（217 调色 + 12 工艺）。列表与取图共用同一条路径段规则；每一级目录都 `lstat` 确认是真目录，软链目录两侧都拒；**Windows 的目录联接（junction）我在本机实测也被跳过**（读数的边界写在 CHANGELOG）。**已知边界**：客户端链接上限 700 字符，编码后超长的名字不参与轮换（有专门用例钉住）。发版用确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.26.1`。
+
+**版本 10.26.0（2026-10-26）**：回归门 **610/610**（609→610）：三笔已合入主干的功能一次发出（本地文件夹图源、竖图平铺、壁纸取景）+ 宿主侧不变式「列表返回的每个名字都必须可服务」。全文见 [CHANGELOG.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/CHANGELOG.md) 的 10.26.0 条。
+
+**版本 10.23.0（2026-10-23）**：回归门 **571/571**（569→571）；低功耗三态（`performance` 缺键 = 自动跟随系统「减少透明度」）。全文见 [docs/release-notes.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/release-notes.md) 的 10.23.0 条。
 
 **版本 10.22.0（2026-10-22）**：**修一个我在 10.21.1 写出来的缺陷——低功耗模式关掉了磨砂，却没动菜单底色 46% 的 alpha，结果菜单比正常时更透（#115）。** 菜单本来靠模糊承担可读性，磨砂一没，同一块 46% 就成了能读穿背后聊天的「保鲜膜」。#116（@aurora-zl）只在低功耗开着时给 `--dsw-menu-surface-fill` 发一条 `max(滑杆, 0.92)` 的覆盖，并保留皮肤自己的菜单色相；开关关着一行都不发，磨砂玻璃原样保留；拨开关当帧重发，不残留。新增 1 条用例（两个配色方案都 ≥0.92、激活方案色相不变、正常模式完全不碰该通道、拨开关能加能撤）与 1 次反向破坏（把门控改成 `if (false)` ⇒ 红）；恢复后 157/157 绿。回归门 **569/569**（568→569），质量审计 **229/229**。**边界**：本版只给菜单这一条通道加了下限，composer / 侧栏等其他玻璃面在低功耗下仍会失去模糊；判据是计算值，真机观感以 #115 的回执为准。更新请写确切版本号：`dsh plugin --profile web add dsh-dream-skin@10.22.0`。
 
 留在 README 的只有三条口径：
 
-- **当前版本**：以 [CHANGELOG.md](./CHANGELOG.md) 顶部条目为准，`package.json` 与 release tag 强制一致（由回归门守着）。
+- **当前版本**：以 [CHANGELOG.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/CHANGELOG.md) 顶部条目为准，`package.json` 与 release tag 强制一致（由回归门守着）。
 - **本版读数**：回归门 / 质量审计的通过数写在各版 CHANGELOG 条目里，不在 README 维护第二份数字。
 - **历史为什么这么写**：每条都带当时的实测证据与「反向破坏后是否翻红」的记录，读它是为了判断某条边界今天是否仍然成立。
 
@@ -367,7 +412,7 @@ DSH 的主题系统是 token 化的：web 外壳内置 `--dsw-*` 设计令牌，
      树顺序而非 z-index 压在图片层之下），叠加 `ctx.theme.overrideTokens(...)` 让主画布
      （`--dsw-alias-bg-base`）与侧边栏（`--dsw-specific-sidebar-fill`）半透明；
   4. 监听 `theme/change`，切皮肤 / 深浅色时自动重新着色壁纸洗色层；
-  5. 注册独立的 **设置 → 外观 / Theme** 分节（`settings.section`），5 个功能行挂在
+  5. 注册独立的 **设置 → 个性化皮肤** 分节（`settings.section`），7 个功能行挂在
      `settings.dreamSkin.item` 插槽下。
 
 每套皮肤携带自己的 `colorScheme`（`light`/`dark`）；本插件把它打在自己的根元素 `<html>` 上
@@ -399,7 +444,7 @@ bundle（`@deepseek-ai/dsh-client-store`、…）。
   它即自动出现在设置里；记得在**全部 8 种语言词典**（`zh`/`en`/`ja`/`ko`/`es`/`fr`/`de`/`ru`）补 `skin.<id>` 文案。
 - **做一个主题包（推荐分发方式）**：参考 [`docs/examples/sample-theme-pack.json`](./docs/examples/sample-theme-pack.json)，
   一个 `*.dsh-theme.json` 即可在设置里导入或通过分享链接分发给别人，无需改代码。
-- **放你自己的壁纸**：把图片丢进 [`wallpapers/`](./wallpapers/)（注意只在你有权限的前提下分发），再在
+- **放你自己的壁纸**：把图片丢进 [`wallpapers/`](https://github.com/RevolutionLA/dsh-dream-skin/tree/main/wallpapers)（注意只在你有权限的前提下分发），再在
   DSH 的「背景图片」里导入即可。
 - **更新预览图**：预览由 `scripts/generate-skin-mockups.cjs`（真实 token + 弥散光）生成 HTML mockup，
   用无头 Chrome 截图即得 `docs/previews/*.png`，改皮肤 token 后重跑即可保持预览与真实 skin 同步。`docs/previews/manifest.json` 把每张图钉在三重指纹上（发货 token、卡片版式、图片字节与像素尺寸），`npm run previews --check`（不需要浏览器）在「只改配色、没重照图」时翻红并点名是哪套皮肤；找不到无头浏览器时 `npm run previews` 非零退出，不再把 0 产出当成功。这些 PNG **不随包发布**：2.26 MB 的 README 装饰不该由每个使用者下载，`npm pack` 从 2.5 MB 降到 263 kB，README 里的预览图改指 GitHub 绝对地址。
@@ -408,9 +453,13 @@ bundle（`@deepseek-ai/dsh-client-store`、…）。
 
 </details>
 
+## 工程案例
+
+- [拒绝测试全绿，为什么 `IMG_2340.JPG` 还是打不开？](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/case-study-listed-not-served.md)——从一次合并前拦截，看两个接口如何发生契约漂移，以及怎样用“列表中的每个名字都必须可服务”这条不变式防止复发。
+
 ## 📌 Roadmap
 
-> **这张表只列未完成项。** 已交付能力见上文「功能一览」与 [CHANGELOG](CHANGELOG.md)，不在两处留存量——双写必然漂移，本项目已经漂过一次。
+> **这张表只列未完成项。** 已交付能力见上文「功能一览」与 [CHANGELOG](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/CHANGELOG.md)，不在两处留存量——双写必然漂移，本项目已经漂过一次。
 > 每条必须带三样东西：**动机**（来自真实 issue 或实测数据，不写想象中的需求）、**规模**（S ≈ 一个晚上，M ≈ 一个功能版，L ≈ 需要先设计）、
 > **验收判据**（一条**能失败**的检查，不是"做完就好"）。完成即从本表删除。「不做」区与待办同等重要——它替贡献者省掉白跑的一轮。
 
@@ -454,7 +503,7 @@ bundle（`@deepseek-ai/dsh-client-store`、…）。
 
 ## 🤝 贡献
 
-欢迎提交 Issue 与 PR！请先阅读 [贡献指南](./CONTRIBUTING.md)，并遵循 [Code of Conduct](./CODE_OF_CONDUCT.md)。
+欢迎提交 Issue 与 PR！请先阅读 [贡献指南](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/CONTRIBUTING.md)，并遵循 [Code of Conduct](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/CODE_OF_CONDUCT.md)。
 
 ## ⭐ 支持这个项目
 
@@ -463,7 +512,7 @@ bundle（`@deepseek-ai/dsh-client-store`、…）。
 
 ## 🔒 安全
 
-发现安全问题？请勿直接开公开 Issue——参见 [安全策略](./SECURITY.md)。
+发现安全问题？请勿直接开公开 Issue——参见 [安全策略](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/SECURITY.md)。
 
 ## 📄 开源协议
 

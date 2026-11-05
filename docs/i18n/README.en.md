@@ -42,7 +42,7 @@ The two ways are layered and independent: a preset decides the "material &amp; b
 
 ## 📸 Screenshots
 
-> Real screenshots, not mockups. Left: DSH after applying a skin; right: the dedicated **Theme / Appearance** section in Settings.
+> Real screenshots, not mockups. Left: DSH after applying a skin; right: the dedicated **个性化皮肤** section in Settings.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/RevolutionLA/dsh-dream-skin/main/docs/screenshots/preview.png" alt="DSH skin preview" width="46%"/>
@@ -83,7 +83,7 @@ The two ways are layered and independent: a preset decides the "material &amp; b
 
 | Capability | What you can do |
 |------|------|
-| 🖼️ **Wallpaper 2.0** | Local image / **image URL** / **gradient presets**; plus **opacity / blur**; each skin even **suggests** a gradient and can **auto-dim** (lower distraction when focusing) |
+| 🖼️ **Wallpaper 2.0** | Local image / **image URL** / **gradient presets**; plus **opacity / blur**; each skin even **suggests** a gradient and can **auto-dim** (caps wallpaper opacity at 45%) |
 | 🌈 **Per-user Accent** | Stack a custom brand-accent over the active skin (`overrideTokens` layer, the skin untouched): **12 one-click preset swatches**, color picker, randomize, and a clear/restore option |
 | 📦 **Theme-pack import / export / share** | A `*.dsh-theme.json` = manifest + full tokens. Import a file, one-click apply, or copy a **share link** (encoded in the URL hash) |
 | 🪟 **Popup opacity** | A slider that controls dropdown / overlay / dialog bottom-fill transparency, persisted; every surface painted from the popup-base token (Settings, the plugin manager, trajectory tooltips, floating cards) shares a readability floor at 92% opaque — the skin's own elevation fill — while the menu and scrim legs stay full-range |
@@ -149,17 +149,36 @@ dsh plugin --profile web add dsh-dream-skin && dsh web
 
 | Capability | Description |
 |------------|-------------|
-| 🎨 **8 bundled presets (Mirage)** | Switch instantly under **Settings → Theme / Appearance**, light & dark |
+| 🎨 **8 bundled presets (Mirage)** | Switch instantly under **Settings → 个性化皮肤**, light & dark |
 | 🖼️ **Custom wallpaper** | Pick a local image (auto-compressed ≤2MB), tune **opacity / blur** |
 | 🧊 **Glass materials (Frosted / Liquid)** | One click switches the glass character; transparency sliders read **right = more see-through**; ONE blur knob drives both the wallpaper and every glass surface |
 | 🖼️ **Shipped look out of the box** | First install comes fully styled: Nebula skin + bundled wallpaper + tuned glass numbers — restart and it is ready |
 | 🌤️ **Bing daily wallpaper (pre-filled)** | Advanced wallpaper ships with the Bing daily photo API pre-filled — hit "Apply" to use; any image URL + auto-refresh works too |
-| 🔁 **Wallpaper rotation** | With the Image URL wallpaper selected, paste up to 20 http/https image links (one per line) and cycle through them in order or at random every 5 minutes to 7 days, or press "Next wallpaper now". A bad link only drops itself; nothing rotates while the window is hidden (it catches up on return); off by default (issue #61) |
+| 🔁 **Wallpaper rotation** | With the Image URL wallpaper selected, pick a source: a **link list** (up to 20 http/https image links, one per line) or a **local folder** (give its path; reads jpg / png / webp / gif / avif / bmp in this folder and up to three levels of real subfolders — no HEIC, SVG, hidden folders or symlinks; photos added later join automatically), and cycle through it in order or at random every 5 minutes to 7 days (for a folder, in order means by folder name: the folder's own images, then each subfolder by name), or press "Next wallpaper now". The folder is read by the plugin's host part, which can only reach images inside the chosen folder. A bad link or unreadable image only drops itself; nothing rotates while the window is hidden (it catches up on return); off by default (issue #61) |
 | 🔤 **Opaque inner surfaces** | Cards, inputs, message bubbles stay readable — never washed out |
 | ↩️ **Default restore** | Back to DSH's built-in appearance (follow system) in one click |
 | 💾 **Three-layer persistence** | Skin & wallpaper live in `localStorage` **and a host-side file** — survives reload, and survives the new port DSH Desktop gets on every launch |
 
 ---
+
+## 🔬 Compositor budget (issue #110)
+
+Blur is not just "looking heavier" — **every frosted pane is a separate offscreen composite**, and a second window doubles it. So this one has numbers:
+
+```sh
+npm run compositor:audit        # per site: line number / blur radius / selector
+```
+
+(run it in the repository — the npm package ships only the runtime, not scripts/)
+
+Measured in the shipped browser half: **6 `backdrop-filter` panes** (the host's question card 24px and todo/queue dock 20px; our modal 14px, composer 14px, the `/` command menu 14px, liquid glass 34px; the audit also counts two `none` low-power guards, 8 declarations in total), **40 radial-gradient occurrences**, **2 `requestAnimationFrame` loops**, plus **one full-viewport `filter: blur()` on the wallpaper** (with a thicker bleed halo in "blurred fill" mode) — that last one is the largest pass of all, it is written inline from JS rather than in the stylesheet, and a CSS-only audit misses it (the first version of ours did exactly that). `tests/compositor_budget.test.cjs` holds these numbers: one more pane or one fatter radius means editing the budget table with a reason in the diff.
+
+**What it proves**: how many panes this build *declares*, how thick each is, and that the low-power switch really covers them (pseudo-elements and the wallpaper layer included).
+**What it does not prove**: how many your machine composites right now — that depends on your window count, external displays, driver and which surfaces are mounted.
+
+**If it feels slow, turn on Low power first** (Settings → Glass): it removes **every** `backdrop-filter` on the page (`*::before` / `*::after` included) together with the wallpaper blur. It is the one lever this plugin has for "two windows at once and it stutters".
+
+**A useful performance report contains**: ① how it feels with low power on vs off; ② the Compositing section of `chrome://gpu`; ③ how many windows and displays you run. There is no M4 Mac on the maintainer's desk — the static half we measure ourselves, the runtime half needs your numbers.
 
 ## 🧩 What kind of plugin is this
 
@@ -178,7 +197,7 @@ packages**:
 
 - **Install command = the official one**: `dsh plugin --profile web add dsh-dream-skin`
 - **Uses official extension points**: `ctx.theme` (register themes), `ctx.theme.overrideTokens` (override layers),
-  `ctx.slots` (mount UI into a dedicated **Settings → Theme / Appearance** section).
+  `ctx.slots` (mount UI into a dedicated **Settings → 个性化皮肤** section).
 - **Manifest contract matches official packages**: `dsh.bundle` + `dsh.client` + `exports["./client"]`.
 
 In other words: you are not installing a fringe script — this is a standard skin plugin inside DSH's official plugin
@@ -193,7 +212,7 @@ system.
 dsh plugin --profile web add dsh-dream-skin
 # 2. restart
 dsh web
-# 3. open Settings → Theme / Appearance → pick a skin → done.
+# 3. open Settings → 个性化皮肤 → pick a skin → done.
 ```
 
 > Installs the published npm package — no cloning. If `dsh plugin add` reports a workspace error, append `-w`.
@@ -251,7 +270,7 @@ dsh web
 dsh --profile web --dump-config | grep -A2 dream-skin   # a dream-skin loader entry should appear
 ```
 
-Open **Settings → Theme / Appearance** to see the **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, and **Theme Packs** rows.
+Open **Settings → 个性化皮肤** to see the **Skins**, **Accent**, **Wallpaper** / **Advanced Wallpaper**, and **Theme Packs** rows.
 
 > The `-w` (workspace) flag is needed on a bare `add` because every profile ships a `pnpm-workspace.yaml`; pnpm treats
 > the profile directory as a workspace root, so a bare add fails with `ERR_PNPM_ADDING_TO_ROOT`. If your profile already
@@ -335,7 +354,7 @@ plugins register themes that override the alias layer (`--dsw-alias-*`). This pa
   3. renders the wallpaper as a `z-index:-1` fixed backdrop and stacks `ctx.theme.overrideTokens(...)` making the
      main canvas (`--dsw-alias-bg-base`) and sidebar (`--dsw-specific-sidebar-fill`) translucent;
   4. listens for `theme/change` and re-shades the wallpaper wash on skin / scheme switch;
-  5. registers a dedicated **Settings → Theme / Appearance** section (`settings.section`) and mounts the five
+  5. registers a dedicated **Settings → 个性化皮肤** section (`settings.section`) and mounts the seven
      feature rows under the `settings.dreamSkin.item` slot.
 
 Each skin carries its `colorScheme` (`light`/`dark`); this plugin stamps it on its own root element `<html>`

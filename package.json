@@ -1,6 +1,6 @@
 {
 	"name": "dsh-dream-skin",
-	"version": "10.23.1",
+	"version": "11.2.1",
 	"description": "DeepSeek Harness 换肤插件（Dream Skin for DSH）：8 套 iOS / Linear 式清透冷调的高质感主题 + 弥散光壁纸 + 每皮肤智能背景 + 强调色 + 主题包分享，把换肤做成材质与配色克制的高级感工艺，而非贴图。Works in native DSH Web and third-party desktop clients (DSH Desktop): 8 original premium themes, glass materials, wallpaper 2.0, per-user accent, shareable theme packs — purely native token system.",
 	"license": "MIT",
 	"type": "module",
@@ -28,14 +28,9 @@
 		"lib/types",
 		"cordis.patch.yml",
 		"README.md",
-		"docs/i18n",
 		"docs/examples",
 		"docs/themes-spec.md",
-		"docs/design-philosophy.md",
-		"docs/desktop-support.md",
-		"docs/evidence/dsh-store-1411-followup-2026-10-15.md",
-		"docs/publishing-to-npm.md",
-		"docs/computed-style-gate-in-ci.md"
+		"docs/evidence/dsh-store-1411-followup-2026-10-15.md"
 	],
 	"author": "dsh-dream-skin contributors",
 	"repository": {
@@ -65,7 +60,7 @@
 	],
 	"engines": {
 		"node": ">=24.9.0",
-		"dsh": "0.2.2-alpha.3"
+		"dsh": "0.2.2-rc.1"
 	},
 	"scripts": {
 		"test": "node --test tests/*.test.cjs",
@@ -80,7 +75,8 @@
 		"previews": "node scripts/generate-skin-mockups.cjs",
 		"previews:check": "node scripts/generate-skin-mockups.cjs --check",
 		"typecheck": "npx -y -p typescript@5.6.3 tsc -p tsconfig.json",
-		"wash:check": "node scripts/wash-cascade.cjs"
+		"wash:check": "node scripts/wash-cascade.cjs",
+		"compositor:audit": "node scripts/compositor-audit.cjs"
 	},
 	"dsh": {
 		"bundle": {
@@ -88,7 +84,6 @@
 		},
 		"client": {
 			"inject": [
-				"@deepseek-ai/dsh-client-store",
 				"@deepseek-ai/dsh-client-locale",
 				"@deepseek-ai/dsh-client-ui-theme",
 				"@deepseek-ai/dsh-client-ui-settings",
