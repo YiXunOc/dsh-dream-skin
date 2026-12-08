@@ -2,6 +2,16 @@
 
 记录 `dsh-dream-skin` 的可观变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。从 `8.28.0` 起，版本号启用**日期式规则**：`M.D.X`（月.日.当日第几个版本），例如 8 月 28 日首个版本 `8.28.0`，当日再发 `8.28.1`，次日则为 `8.29.0`，以取代旧的 `0.4.x` 语义化版本（日期按维护者本地时区 UTC+8 计）。
 
+## [11.2.3] - local compatibility candidate (unpublished)
+
+229 项质量门（217 调色 + 12 工艺）。
+质量审计 229/229（217 调色 + 12 工艺）；734 条回归门是声明数量，执行结果见测试记录，不代表 Windows 验收。
+
+### 一、兼容准入与边界
+
+- Expand `engines.dsh` to `>=0.2.2-rc.1 <0.3.0-0` and keep the lockfile and client build marker in sync. The current `0.2.3-alpha.2` Host admits this manifest; no blanket runtime or Windows UI compatibility claim follows from admission alone.
+- The frozen Host CSS/slot census remains scoped to `0.2.2-rc.1`; future 0.2.x releases require separate contract and UI checks.
+
 ## [11.2.2] - local integration candidate (unpublished)
 
 229 项质量门（217 调色 + 12 工艺）。

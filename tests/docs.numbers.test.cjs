@@ -535,13 +535,18 @@ test('the CHANGELOG carries one release block per version, and losing a heading 
 	const targets = numbered.filter((b) => b.numbered);
 	assert.ok(targets.length >= 2,
 		`expected at least the two newest numbered release blocks to mutate, found ${targets.length} — this check went vacuous`);
+	const topHeading = real.split('\n').find((line) => line.startsWith(`## [${pkgVersion}]`));
+	const withoutTop = real.replace(topHeading + '\n\n', '\n');
+	assert.notEqual(withoutTop, real, 'mutation: deleting the newest release heading has to change the file');
+	assert.notEqual((withoutTop.match(/^## \[([^\]]+)\]/m) || [null, null])[1], pkgVersion,
+		'deleting the newest heading must move the version pointer');
 	targets.forEach((t, i) => {
 		const lost = real.replace(t.heading + '\n\n', '\n');
 		assert.notEqual(lost, real, `mutation: deleting ${t.heading} has to change the file`);
 		const structural = changelogProblems(lost);
 		const topAfter = (lost.match(/^## \[([^\]]+)\]/m) || [null, '(no heading at all)'])[1];
 		const versionMoved = topAfter !== pkgVersion;
-		if (i === 0) {
+		if (t.heading === topHeading) {
 			// The newest block has nothing above it to absorb its sections, so its counter still
 			// runs 一..九 cleanly — only the "newest block == package.version" leg can see this one.
 			assert.deepEqual(structural, [],
