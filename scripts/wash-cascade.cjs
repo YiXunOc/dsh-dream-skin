@@ -190,6 +190,23 @@ function hostCss(root, pkg, contains) {
 		try { blob = JSON.parse(m[0]); } catch { continue; }
 		if (blob.includes('{') && blob.includes(contains)) return blob;
 	}
+	// Alpha.4 keeps sidebar CSS in the loader's meta().stylesheets payload.
+	// Select the precise bounded template instead of searching the whole bundle.
+	const markers = pkg === 'dsh-client-ui-sidebar'
+		? ['"src/client/SidebarRoot.module.css":{text:context=>`']
+		: pkg === 'dsh-client-ui-chat' ? [
+			'"src/client/chat/TurnNavigator.module.css":{text:context=>`',
+			'"src/client/chat/ChatGroupSeat.module.css":{text:context=>`'
+		] : [];
+	for (const marker of markers) {
+		const start = src.indexOf(marker);
+		if (start < 0 || src.indexOf(marker, start + marker.length) >= 0) return null;
+		const from = start + marker.length;
+		const end = src.indexOf('`}', from);
+		if (end <= from || end - from > 200000) return null;
+		const css = src.slice(from, end);
+		return css.includes(contains) && !css.includes('${') && !css.includes('`') ? css : null;
+	}
 	return null;
 }
 
@@ -231,12 +248,13 @@ function targetHostHasNoFade(root) {
 	const file = path.join(root, 'dsh-client-ui-workspace', 'lib', 'client.js');
 	const sidebar = hostCss(root, 'dsh-client-ui-sidebar', '_footArea');
 	const chat = hostCss(root, 'dsh-client-ui-chat', '_fadeTop');
-	return fs.existsSync(file) && sidebar && chat
+	const ruleHas = (suffix, declaration) => new RegExp(`_${suffix}\\{[^}]*\\b${declaration}\\b`).test(sidebar || '');
+	return !!(fs.existsSync(file) && sidebar && chat
 		&& !fs.readFileSync(file, 'utf8').includes('_fade')
 		&& /_scrollFade\b/.test(sidebar)
-		&& /_scrollArea\{[^}]*grid-template-columns:/.test(sidebar)
-		&& /_regionArea\{[^}]*grid-area:4\/2/.test(sidebar)
-		&& /_footArea\{[^}]*display:flex/.test(sidebar);
+		&& ruleHas('scrollArea', 'grid-template-columns:')
+		&& ruleHas('regionArea', 'grid-area:4/2')
+		&& ruleHas('footArea', 'display:flex'));
 }
 
 /**

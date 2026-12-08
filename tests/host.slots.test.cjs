@@ -131,7 +131,7 @@ test('target shell.bottom registration uses the skin canvas token, while the old
 	if (!root) return;
 	const inspector = fs.readFileSync(path.join(root, 'dsh-experimental-inspector', 'lib', 'client.page.js'), 'utf8');
 	const layout = fs.readFileSync(path.join(root, 'dsh-client-ui-layout', 'lib', 'client.js'), 'utf8');
-	assert.match(inspector, /ctx\.slots\.register\(\{\s*name: "shell\.bottom"/);
+	assert.match(inspector, /ctx\.slots\.register\(\{\s*name:\s*["'`]shell\.bottom["'`]/);
 	assert.match(inspector, /_panel\{[^}]*background:var\(--dsw-alias-bg-base\)/);
 	assert.match(layout, /_bottomRow\{[^}]*background:var\(--dsw-alias-bg-base\)/);
 });

@@ -9,9 +9,9 @@
  * define it" — because a substring match cannot tell a colour from a word.
  *
  * So the forward question gets its own extraction, deliberately narrower:
- *   - the token must be DECLARED in the theme package's
- *     `design_platform_css_default` block (the platform palette, the only place
- *     a host default value lives), and
+ *   - the token must be DECLARED in the theme package's legacy
+ *     `design_platform_css_default` block or newer bounded
+ *     `src/styles/design-platform.css` stylesheet in `meta().stylesheets`, and
  *   - the declared value must look like a colour (or a colour function the
  *     browser resolves: `color-mix(...)`, `transparent`, a gradient stop).
  *
@@ -32,6 +32,13 @@
 const THEME_PACKAGE = 'dsh-client-ui-theme';
 const THEME_ENTRY = ['lib', 'client.js'];
 const PALETTE_MARKER = 'design_platform_css_default';
+// Newer client bundles place the palette in meta().stylesheets rather than a
+// named JS constant. Match this exact stylesheet key and its template boundary;
+// scanning the rest of the bundle would count unrelated component colours.
+const STYLESHEET_MARKERS = [
+	'"src/styles/design-platform.css":{text:context=>`',
+	'"src/styles/onboarding.css":{text:context=>`'
+];
 
 /** Absolute path of the theme bundle inside a discovered host root. */
 const themeEntryPath = (hostRoot, join = require('node:path').join) =>
@@ -59,17 +66,33 @@ const NOT_SKINNABLE = /^--dsw-static-/;
  * and this file must not pretend to know which half it read.
  */
 function extractColourTokens(source) {
-	const at = source.indexOf(PALETTE_MARKER);
-	if (at < 0) {
-		throw new Error(
-			`${PALETTE_MARKER} not found — the host theme package moved its palette block, ` +
-				'and a gap measurement that cannot read the palette must fail loudly rather than report zero gaps'
-		);
+	const legacyAt = source.indexOf(PALETTE_MARKER);
+	let palette;
+	if (legacyAt >= 0) {
+		// Preserve the historical ruler for both reviewed RC corpora.
+		palette = source.slice(legacyAt, legacyAt + 200000);
+	} else {
+		palette = STYLESHEET_MARKERS.map((marker) => {
+			const at = source.indexOf(marker);
+			if (at < 0 || source.indexOf(marker, at + marker.length) >= 0) {
+				throw new Error(`${PALETTE_MARKER} / ${marker} not found uniquely — cannot measure the host palette`);
+			}
+			const start = at + marker.length;
+			const end = source.indexOf('`}', start);
+			if (end < 0 || end - start > 200000 || end === start) {
+				throw new Error(`${marker} palette has no bounded stylesheet end — cannot measure the host palette`);
+			}
+			const css = source.slice(start, end);
+			// A changed bundler may introduce template substitutions. Refuse to treat
+			// a partial CSS string as complete evidence for the forward gap.
+			if (css.includes('`') || css.includes('${') || !css.includes('body{--dsw-')) {
+				throw new Error(`${marker} palette is not a static body theme — cannot measure the host palette`);
+			}
+			return css;
+		}).join('\n');
 	}
 	const out = new Map();
-	// Bounded scan: the palette block is large but not unbounded. 200 kB is the
-	// same bound the issue's repro used, kept for comparability.
-	for (const m of source.slice(at, at + 200000).matchAll(/(--dsw-[a-z0-9-]+)\s*:\s*([^;}"']{1,120})/g)) {
+	for (const m of palette.matchAll(/(--dsw-[a-z0-9-]+)\s*:\s*([^;}"']{1,120})/g)) {
 		const name = m[1];
 		const value = m[2].trim();
 		if (!COLOUR_VALUE.test(value)) continue;
@@ -148,7 +171,9 @@ function derivedBases(values) {
 function classifyToken(row) {
 	const values = (row && row.values) || [];
 	const bases = derivedBases(values);
-	const hardcoded = values.filter((v) => !/var\(\s*--/.test(v));
+	// A mix with a literal pigment is not fully derived even when another
+	// argument references a token (sidebar tint in alpha.4 mixes #7a9bf0).
+	const hardcoded = values.filter((v) => !/var\(\s*--/.test(v) || /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|oklab\(|lch\(|lab\(|color\((?!-mix)/i.test(v));
 	return {
 		kind: hardcoded.length ? 'literal' : 'derived',
 		hardcoded,

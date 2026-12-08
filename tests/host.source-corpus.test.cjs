@@ -43,6 +43,21 @@ test('version selection keeps the old corpus and rejects an unreviewed host', ()
   assert.deepEqual(fadeGate(old.fade, old.fade, '0.2.0-rc.1').problems, []);
 });
 
+test('0.2.3-alpha.4 has its own reviewed Host census, gap and fade dispositions', () => {
+  const previous = JSON.parse(fs.readFileSync(censusPath('0.2.2-rc.1'), 'utf8'));
+  const current = JSON.parse(fs.readFileSync(censusPath('0.2.3-alpha.4'), 'utf8'));
+  assert.equal(current.host.dshVersion, '0.2.3-alpha.4');
+  assert.equal(current.host.uiThemeVersion, '0.2.3-alpha.4');
+  assert.notEqual(censusPath(previous.host.dshVersion), censusPath(current.host.dshVersion));
+  assert.ok(current.host.filesScanned >= previous.host.filesScanned);
+  assert.ok(current.corpus.packagesWithCode.length >= previous.corpus.packagesWithCode.length);
+  assert.deepEqual(Object.entries(current.gap.entries).filter(([, row]) => !row.disposition), []);
+  assert.deepEqual(fadeGate(current.fade, current.fade, current.host.dshVersion).problems, []);
+  assert.deepEqual(current.slots.entries['shell.bottom'], previous.slots.entries['shell.bottom']);
+  assert.throws(() => censusPath('0.2.3-alpha.5'), /no reviewed host census/);
+  assert.throws(() => fadeGate(current.fade, current.fade, '0.2.3-alpha.5'), /no fade disposition/);
+});
+
 test('target document preview reads the newly covered accent hover, absent on the old host', () => {
   const old = JSON.parse(fs.readFileSync(censusPath('0.2.0-rc.1'), 'utf8'));
   const target = JSON.parse(fs.readFileSync(censusPath('0.2.2-rc.1'), 'utf8'));

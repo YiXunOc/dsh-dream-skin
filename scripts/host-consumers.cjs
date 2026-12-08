@@ -45,7 +45,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { measureGap } = require('./lib/host-gap.cjs');
 const { themeEntryPath, THEME_PACKAGE } = require('./lib/host-colour-tokens.cjs');
-const { DISPOSITIONS } = require('./data/host-gap-dispositions.cjs');
+const { DISPOSITIONS, ALPHA4_DISPOSITIONS } = require('./data/host-gap-dispositions.cjs');
 const { scanHashLiterals, indexCorpus, measureHashCorpus } = require('./lib/hash-literals.cjs');
 const { HOST_SLOTS } = require('./lib/host-slots.cjs');
 const { FADE_RULER, FADE_DISPOSITIONS, TARGET_FADE_DISPOSITIONS, OUR_FADE_ANCHOR, measureFade, checkFade } = require('./lib/fade-owners.cjs');
@@ -80,10 +80,12 @@ function measureSlots(files, readFile) {
 
 const LEGACY_OUT = path.join(__dirname, 'data', 'host-token-census.json');
 const TARGET_OUT = path.join(__dirname, 'data', 'host-token-census-0.2.2-rc.1.json');
+const ALPHA4_OUT = path.join(__dirname, 'data', 'host-token-census-0.2.3-alpha.4.json');
 const OUT = LEGACY_OUT;
 function censusPath(version) {
 	if (version === '0.2.0-rc.1') return LEGACY_OUT;
 	if (version === '0.2.2-rc.1') return TARGET_OUT;
+	if (version === '0.2.3-alpha.4') return ALPHA4_OUT;
 	throw new Error(`no reviewed host census for ${version || '(unknown version)'} — do not compare unrelated host generations`);
 }
 
@@ -370,6 +372,7 @@ function build({ quiet = false } = {}) {
 	}
 	if (!dshVersion) dshVersion = hostVersion; // source-linked scope has no enclosing dsh package
 	const gap = measureGap({ hostRoot: root, readFile, files });
+	const gapDispositions = dshVersion === '0.2.3-alpha.4' ? ALPHA4_DISPOSITIONS : DISPOSITIONS;
 	// Issue #105: who else addresses `_fade`. Measured over BOTH corpora — the host install
 	// and the third-party plugins sitting next to us in the same document.
 	const plugin = pluginCorpora(process.env.DSH_PLUGIN_ROOT || null);
@@ -427,7 +430,7 @@ function build({ quiet = false } = {}) {
 				Object.entries(gap.entries)
 					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 					.map(([name, row]) => {
-						const d = DISPOSITIONS[name];
+						const d = gapDispositions[name];
 						return [name, {
 							...row,
 							disposition: d ? d.disposition : null,
@@ -528,7 +531,7 @@ function censusDrift(fresh, frozen) {
  * not installed on THIS machine" (a notice) from "never measured at all" (a red).
  */
 function fadeGate(fade, frozen, version = '0.2.0-rc.1') {
-	const dispositions = version === '0.2.2-rc.1' ? TARGET_FADE_DISPOSITIONS
+	const dispositions = version === '0.2.3-alpha.4' || version === '0.2.2-rc.1' ? TARGET_FADE_DISPOSITIONS
 		: version === '0.2.0-rc.1' ? FADE_DISPOSITIONS : null;
 	if (!dispositions) throw new Error(`no fade disposition for host ${version}`);
 	return checkFade({

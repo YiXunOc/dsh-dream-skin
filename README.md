@@ -325,17 +325,19 @@ dsh web   # 重启后恢复官方外观
 
 | 项 | 值 |
 |------|-----|
-| DeepSeek Harness (`dsh`) | **同一构建兼容三代宿主**：`0.1.0-rc.6` ~ `0.1.x`（稳定版）与 `0.2.0-rc.1` / `0.2.x`（peer 已放宽为 `>=0.1.0-rc.6 <0.3.0-0`，宿主换代由运行时能力探测兜底）。**宿主升级后皮肤消失但插件显示已装？** 多半是 peer 窗口把整包跳过了——应急出路：`dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>`（**用户自担风险的显式覆盖**，不是推荐做法），详见 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md) |
-| Node.js | `>=18` |
+| DeepSeek Harness (`dsh`) | **12.8.0 候选的加载范围**：`>=0.2.2-rc.1 <0.3.0-0`；目标源码宿主 `0.2.3-alpha.4`（`9c050df0debf88ee25e65c023837300c1a4bb726`）通过版本准入，并完成独立 CSS/slot census、实 Cordis Host 与局部浏览器 footer 门；完整 UI/Profile、Windows Portable 仍未验。0.1.x 与较早 0.2.x 不在本候选范围内。**宿主升级后皮肤消失但插件显示已装？** 可能是兼容闸门跳过整包；应急出路：`dsh plugin allow-version dsh-dream-skin@<版本> <宿主运行时版本>`（用户自担风险的显式覆盖），详见 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md) |
+| Node.js | `>=24.9.0`（与本候选 `package.json` 一致） |
 | 浏览器 | 现代 Chromium / WebKit（依赖原生 CSS 变量与 `matchMedia`） |
 | 桌面端 | **第三方 DSH Desktop 壳**：已适配并实机复核（issue #50/#51/#55）。**官方 DSH Desktop**：证据只支持"**预期可加载**"，不支持"已支持"——profile 目录与"壳能加载本插件"这两件事本机已实测（装进 `~/.dsh/profiles/desktop`，用户重启壳后加载，活页读到过我方材质表；路径与读数见 `docs/publishing-to-npm.md` 8.4 与 `docs/desktop-support.md`），但**跨重启的设置持久化本机从未验证**，故本文档**不给**可复制的桌面安装命令。<!-- desktop-claim: load-expected-unverified -->`--profile` 取值必须用宿主**自带**的模板名，照抄第三方文档会装进空壳 profile；判断依据见 **[docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md)** |
 
-> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。`0.2.0-rc.1` 起宿主按 peer 范围在 boot 阶段**整包跳过**不兼容插件，peer 窗口即本插件的对外兼容窗口，由回归门强制与 manifest 一致。**但宿主闸门只认 `@deepseek-ai/dsh` 前缀的 peer**：`@deepseek-ai/cordis` 与 `react` **不参与**宿主兼容判定（由包管理器的 semver 解析单独把关）。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md)。
+> **兼容机制**：插件把全部平台 seed 放在受控 `try` 内按候选顺序探测，宿主全部换代时降级为哑模块并打 `console.warn`，不会拖垮 DSH Web（issue #43 已根治）。当前候选在 `engines.dsh` 声明宿主准入范围，目标宿主的 boot 闸门优先读取它；只有未声明 `engines.dsh` 时，才检查 `@deepseek-ai/dsh` 前缀的 peer。peer 仍由包管理器解析，但不能替代本候选的宿主准入规则；`@deepseek-ai/cordis` 与 `react` 不参与宿主版本判定。判定细节与两把尺的对照表见 `tests/package.host_compat.test.cjs` 与 [docs/desktop-support.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/desktop-support.md)。
 
 > **第三方目录（DSH-Store）现状**：`AI-Scarlett/DSH-Store#1411` 曾把本插件标为 catalog blocked。其中「`lib/client.js` 超过其审核面单文件上限」一条，已由对方 2026-10-15 的追评收回，原文与正文 sha256 存档在 [`docs/evidence/dsh-store-1411-followup-2026-10-15.md`](./docs/evidence/dsh-store-1411-followup-2026-10-15.md)；其追评留下的「扫描器证明不了 `require` 的有限调用集」由 10.16.0 处理（全文见 [docs/release-notes.md](https://github.com/RevolutionLA/dsh-dream-skin/blob/main/docs/release-notes.md)）。**本仓库不承诺收录状态会变绿**——是否放行取决于对方的审查流程。
 
 <details>
-<summary><b>📜 逐版本更新记录（11.2.0 → 9.9.0）</b></summary>
+<summary><b>📜 逐版本更新记录（12.8.0 → 9.9.0）</b></summary>
+
+**版本 12.8.0（本地候选，未发布）**：`engines.dsh` 扩展为上方兼容表中的 0.2.x 窗口，目标 `0.2.3-alpha.4` 准入通过，排除 0.3.x。回归门 **736** 条、质量审计 **229/229**（217 调色 + 12 工艺）为本仓库声明的门禁规模，不代表 Windows 验收。已独立冻结目标版 Host CSS/slot 语料，实 Cordis Host 与局部浏览器 footer 门通过；此窗口不能保证未来 0.2.x 的 UI/Host 契约不变。Windows Portable 中的真实界面、设置持久化及卸载尚未验证。
 
 **版本 11.2.2（本地候选，未发布）**：回归门 **734** 条、质量审计 **229/229**（217 调色 + 12 工艺）是静态门数量，不代表本候选执行结果；以作者缓存提交 2c0bae4 为基线整合 dev-portable 的 Connection 认证、目标 rc.1 wash 门和上游 11.2.0 功能；仅以隔离候选测试报告声明兼容，不沿用历史跨代兼容承诺。
 
