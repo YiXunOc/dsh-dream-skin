@@ -97,7 +97,7 @@ test('#124: the anchor this rule hangs on is the host\'s own attribute, not a bu
 		return;
 	}
 	assert.ok(
-		host.includes('renderSlot("conversation.input.overlay"'),
+		/renderSlot\(["'`]conversation\.input\.overlay["'`]/.test(host),
 		'the overlay slot hosting the trigger menu moved — the anchor above may now point at something else'
 	);
 });

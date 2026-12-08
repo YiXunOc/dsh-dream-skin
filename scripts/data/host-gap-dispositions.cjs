@@ -126,6 +126,7 @@ const DISPOSITIONS = {
 		reason: 'the document-preview text selection tint mixed from a host static blue'
 	},
 
+
 	// ── not-skinned: deliberately the host's ──────────────────────────────
 	'--dsw-alias-bg-mask-1': {
 		disposition: 'not-skinned',
@@ -161,7 +162,38 @@ const DISPOSITIONS = {
 	}
 };
 
+// Alpha.4's new declarations have no counterpart in the reviewed RC corpora.
+// Keep the old policy closed; only the alpha.4 gate merges these decisions.
+const ALPHA4_DISPOSITIONS = {
+	...DISPOSITIONS,
+	'--dsw-alias-card-tile-fill': {
+		disposition: 'derived',
+		base: '--dsw-static-neutral-00',
+		reason: 'the deliverable, plan and schedule tile background is mixed solely from the host neutral ramp in both schemes; do not duplicate the base owner'
+	},
+
+	// Alpha.4 adds a dedicated JSON-tree syntax palette. These seven tokens
+	// encode lexical roles, not a skin's canvas/ink hierarchy; preserve the
+	// theme's matched light/dark contrast pairs rather than flattening them.
+	'--dsw-alias-json-tree-hover': { disposition: 'not-skinned', reason: 'JSON-tree row-hover affordance is paired with its dedicated syntax palette, not the skin canvas' },
+	'--dsw-alias-json-tree-icon': { disposition: 'not-skinned', reason: 'JSON-tree expander icon is paired with the syntax palette contrast levels' },
+	'--dsw-alias-json-tree-keyword': { disposition: 'not-skinned', reason: 'JSON lexical keyword hue has separate light/dark syntax contrast' },
+	'--dsw-alias-json-tree-number': { disposition: 'not-skinned', reason: 'JSON lexical number hue has separate light/dark syntax contrast' },
+	'--dsw-alias-json-tree-property': { disposition: 'not-skinned', reason: 'JSON lexical property hue has separate light/dark syntax contrast' },
+	'--dsw-alias-json-tree-punctuation': { disposition: 'not-skinned', reason: 'JSON punctuation ink has separate light/dark syntax contrast' },
+	'--dsw-alias-json-tree-string': { disposition: 'not-skinned', reason: 'JSON lexical string hue has separate light/dark syntax contrast' },
+	'--dsw-specific-file-upload-track': { disposition: 'not-skinned', reason: 'upload progress track is a fixed low-opacity scrim behind the moving progress fill; leave the affordance opacity with its Host owner' },
+	'--dsw-specific-sidebar-glass-collapsed-fill': { disposition: 'not-skinned', reason: 'collapsed sidebar glass starts transparent; a static skin fill would obscure the underlying canvas' },
+	'--dsw-specific-sidebar-glass-fill': { disposition: 'not-skinned', reason: 'darwin sidebar glass uses translucent light/dark overlays that depend on backdrop; skinning as a flat surface would lose the blur relationship' },
+	'--dsw-specific-sidebar-glass-hover': { disposition: 'not-skinned', reason: 'darwin sidebar glass hover is the companion translucent overlay, not a standalone skin colour' },
+	'--dsw-specific-sidebar-tint': { disposition: 'not-skinned', reason: 'the light scheme mixes a literal blue into sidebar fill and the dark scheme derives it from sidebar fill; because one declaration is literal, this is NOT a fully derived token. Preserve the Host decorative wash pair' },
+	'--dsw-specific-sidebar-wash-bottom': { disposition: 'not-skinned', reason: 'sidebar bottom decorative gradient wash is paired with a transparent end stop and does not define the base sidebar surface' },
+	'--dsw-specific-sidebar-wash-bottom-clear': { disposition: 'not-skinned', reason: 'transparent stop paired with the sidebar bottom gradient wash' },
+	'--dsw-specific-sidebar-wash-top': { disposition: 'not-skinned', reason: 'sidebar top decorative gradient wash is paired with a transparent end stop and does not define the base sidebar surface' },
+	'--dsw-specific-sidebar-wash-top-clear': { disposition: 'not-skinned', reason: 'transparent stop paired with the sidebar top gradient wash' }
+};
+
 /** The four legal dispositions. Anything else is a typo, not a policy. */
 const DISPOSITION_KINDS = ['cover', 'computed', 'derived', 'not-skinned'];
 
-module.exports = { DISPOSITIONS, DISPOSITION_KINDS };
+module.exports = { DISPOSITIONS, ALPHA4_DISPOSITIONS, DISPOSITION_KINDS };

@@ -25,7 +25,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { checkGap, measureGap, shippedTokens } = require("../scripts/lib/host-gap.cjs");
-const { DISPOSITIONS, DISPOSITION_KINDS } = require("../scripts/data/host-gap-dispositions.cjs");
+const { extractColourTokens } = require("../scripts/lib/host-colour-tokens.cjs");
+const { DISPOSITIONS, ALPHA4_DISPOSITIONS, DISPOSITION_KINDS } = require("../scripts/data/host-gap-dispositions.cjs");
 const { findHostRoot, listFiles, censusPath, censusDrift } = require("../scripts/host-consumers.cjs");
 const { buildAll } = require("../scripts/skin-system.cjs");
 
@@ -36,13 +37,31 @@ const CLIENT = path.join(ROOT, "lib", "client.js");
 const census = () => JSON.parse(fs.readFileSync(CENSUS_PATH, "utf8"));
 const clientSource = () => fs.readFileSync(CLIENT, "utf8");
 
+test("new palette extraction stays inside its exact stylesheet; old marker keeps precedence", () => {
+	const prefix = '"src/styles/design-platform.css":{text:context=>`';
+	const bundle = prefix + 'body{--dsw-alias-one:#fff;--dsw-alias-two:color-mix(in srgb,var(--dsw-alias-one) 50%,transparent);--dsw-static-x:#000;--dsw-alias-space:12px}' +
+		'`},"src/styles/onboarding.css":{text:context=>`body{--dsw-alias-onboarding-accent:#3964fe}' +
+		'`},"src/styles/focus.css":{text:context=>`body{--dsw-alias-outside:#000}`}}';
+	const tokens = extractColourTokens(bundle);
+	assert.deepEqual([...tokens.keys()], ['--dsw-alias-one', '--dsw-alias-two', '--dsw-alias-onboarding-accent']);
+	assert.deepEqual(tokens.get('--dsw-alias-one').values, ['#fff']);
+	assert.throws(() => extractColourTokens(bundle + prefix + 'body{--dsw-alias-three:#000}`}'), /not found uniquely/);
+	assert.throws(() => extractColourTokens(prefix + 'body{--dsw-alias-one:#fff}'), /bounded stylesheet end/);
+	assert.throws(() => extractColourTokens(prefix + 'body{--dsw-alias-one:#fff}`}'), /not found uniquely/);
+	assert.throws(() => extractColourTokens('no palette'), /cannot measure the host palette/);
+	const legacy = 'design_platform_css_default body{--dsw-alias-legacy:#abc}' + bundle;
+	assert.deepEqual([...extractColourTokens(legacy).keys()], ['--dsw-alias-legacy', '--dsw-alias-one', '--dsw-alias-two', '--dsw-alias-onboarding-accent', '--dsw-alias-outside']);
+	assert.equal(require('../scripts/lib/host-colour-tokens.cjs').classifyToken({ values: ['color-mix(in srgb, var(--dsw-specific-sidebar-fill) 97%, #7a9bf0)'] }).kind, 'literal');
+	assert.equal(require('../scripts/lib/host-colour-tokens.cjs').classifyToken({ values: ['color-mix(in srgb, var(--dsw-alias-tooltip-bg), white 18%)'] }).kind, 'derived');
+});
+
 /** The frozen census + the curated policy, run through the pure gate. */
 function gate(overrides = {}) {
 	const c = overrides.census || census();
 	return checkGap({
 		gap: c.gap,
 		shipped: overrides.shipped || shippedTokens(),
-		dispositions: overrides.dispositions || DISPOSITIONS,
+		dispositions: overrides.dispositions || (c.host.dshVersion === '0.2.3-alpha.4' ? ALPHA4_DISPOSITIONS : DISPOSITIONS),
 		kinds: overrides.kinds || DISPOSITION_KINDS,
 		clientSource: overrides.clientSource || clientSource(),
 		censusHostVersion: c.host.dshVersion

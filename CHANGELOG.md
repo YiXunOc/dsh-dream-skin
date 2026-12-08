@@ -2,15 +2,25 @@
 
 记录 `dsh-dream-skin` 的可观变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。从 `8.28.0` 起，版本号启用**日期式规则**：`M.D.X`（月.日.当日第几个版本），例如 8 月 28 日首个版本 `8.28.0`，当日再发 `8.28.1`，次日则为 `8.29.0`，以取代旧的 `0.4.x` 语义化版本（日期按维护者本地时区 UTC+8 计）。
 
-## [11.2.3] - local compatibility candidate (unpublished)
+## [12.8.0] - local compatibility candidate (unpublished)
 
 229 项质量门（217 调色 + 12 工艺）。
-质量审计 229/229（217 调色 + 12 工艺）；734 条回归门是声明数量，执行结果见测试记录，不代表 Windows 验收。
+质量审计 229/229（217 调色 + 12 工艺）；736 条回归门是声明数量，执行结果见测试记录，不代表 Windows 验收。
 
 ### 一、兼容准入与边界
 
-- Expand `engines.dsh` to `>=0.2.2-rc.1 <0.3.0-0` and keep the lockfile and client build marker in sync. The current `0.2.3-alpha.2` Host admits this manifest; no blanket runtime or Windows UI compatibility claim follows from admission alone.
-- The frozen Host CSS/slot census remains scoped to `0.2.2-rc.1`; future 0.2.x releases require separate contract and UI checks.
+- `engines.dsh` is `>=0.2.2-rc.1 <0.3.0-0`; the exact source Host `9c050df0debf88ee25e65c023837300c1a4bb726` (`0.2.3-alpha.4`) admits this candidate. The window is not a promise for future 0.2.x builds.
+- A clean rebuild of the pinned Host and Client supplied 435 source-linked packages; 1,808 published files were scanned. The versioned census records 33 reviewed forward gaps, watched slots and fade owners. Real Profile UI, settings persistence and Windows Portable acceptance remain unverified.
+
+## [11.2.3] - local compatibility candidate (unpublished)
+
+229 项质量门（217 调色 + 12 工艺）。
+质量审计 229/229（217 调色 + 12 工艺）；735 条回归门是声明数量，执行结果见测试记录，不代表 Windows 验收。
+
+### 一、兼容准入与边界
+
+- `engines.dsh` is `>=0.2.2-rc.1 <0.3.0-0`, with lockfile and client marker aligned. The exact source Host `9c050df0debf88ee25e65c023837300c1a4bb726` (`0.2.3-alpha.4`) admits this manifest; this is not blanket compatibility for future 0.2.x builds.
+- The `0.2.3-alpha.4` Host CSS/slot census is separately frozen alongside `0.2.2-rc.1`: 435 source packages with published JS/CSS enumerated, 1,808 files scanned. Its 33 forward gaps have dispositions, watched `shell.bottom` remains unchanged, and all three Host fade owners are non-addressable by the skin's `_fade` suffix selector. Existing build-hash classes in executable fallback CSS remain dead against this Host. The target Cordis Host tests and scoped footer-browser fixture pass; real Profile load, full browser UI, settings persistence and Windows Portable acceptance remain unverified.
 
 ## [11.2.2] - local integration candidate (unpublished)
 

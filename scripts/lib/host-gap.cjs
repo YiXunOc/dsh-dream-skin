@@ -29,7 +29,7 @@ const {
 	extractReaders,
 	classifyToken
 } = require('./host-colour-tokens.cjs');
-const { DISPOSITIONS, DISPOSITION_KINDS } = require('../data/host-gap-dispositions.cjs');
+const { DISPOSITIONS, ALPHA4_DISPOSITIONS, DISPOSITION_KINDS } = require('../data/host-gap-dispositions.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CLIENT = path.join(ROOT, 'lib', 'client.js');
@@ -75,7 +75,7 @@ function measureGap({ hostRoot, readFile = (f) => fs.readFileSync(f, 'utf8'), fi
 	return {
 		ruler: {
 			__comment:
-				'A "colour token" here is narrower than the census\'s "token": it must be DECLARED in the theme package\'s design_platform_css_default block with a value that resolves to a colour. The census counts every --dsw-* mention (880 on 0.2.0-rc.1, fragments included) because its question is "does anyone read it"; this counts the 42 the host can actually paint with, because its question is "do we paint it".',
+				'A "colour token" here is narrower than the census\'s "token": it must be DECLARED with a colour-resolving value in the theme package\'s legacy design_platform_css_default block or the newer bounded src/styles/design-platform.css stylesheet in meta().stylesheets. The census counts every --dsw-* mention (including prose fragments) because its question is "does anyone read it"; this ruler counts only declared palette colours because its question is "do we paint it".',
 			colourTokensDeclared: colour.size,
 			readByHost: readers.size,
 			shipped: shipped.size
@@ -93,11 +93,12 @@ function measureGap({ hostRoot, readFile = (f) => fs.readFileSync(f, 'utf8'), fi
 function checkGap({
 	gap,
 	shipped,
-	dispositions = DISPOSITIONS,
+	dispositions = null,
 	kinds = DISPOSITION_KINDS,
 	clientSource = null,
 	censusHostVersion = null
 } = {}) {
+	if (dispositions == null) dispositions = censusHostVersion === '0.2.3-alpha.4' ? ALPHA4_DISPOSITIONS : DISPOSITIONS;
 	const problems = [];
 	const entries = (gap && gap.entries) || {};
 	const measured = Object.keys(entries).sort();
